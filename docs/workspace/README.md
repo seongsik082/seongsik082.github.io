@@ -4,6 +4,8 @@
 
 ## 기능
 - 프로젝트 생성, 목표 수정, 단계별 완료 기준 및 검증 근거, 의사결정 기록
+- 모바일 하단 홈·프로젝트·지식·더보기 메뉴와 처음 사용자 안내. 프로젝트 생성 후 현재 단계로 이동하여 질문, 완료 기준, 초안 저장, 완료 후 다음 단계 진행을 제공한다. 기존 데이터와 방법론 버전은 유지된다.
+- 완료 프로젝트에서 회고와 포트폴리오 초안으로 이동하며, 새 방법론은 단계별 입력 폼으로 작성한다.
 - 신규 방법론 버전 발행 (기존 프로젝트의 방법론 스냅샷 보존)
 - 템플릿, 지식, 프롬프트, 회고 및 개선 계획
 - 검토 전후를 구분하는 포트폴리오 초안, Markdown 다운로드
@@ -28,7 +30,7 @@
 
 ## 운영/개발
 ```sh
-node --test tests/workspace-model.test.mjs tests/workspace-totp.test.mjs
+node --test tests/workspace-model.test.mjs tests/workspace-totp.test.mjs tests/workspace-views.test.mjs
 node --check workspace/app.mjs
 node --check workspace/storage.mjs
 bundle exec jekyll serve --baseurl=""
