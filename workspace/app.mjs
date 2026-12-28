@@ -1,6 +1,7 @@
-import {initialState,newProject,progress,reviseMethod,portfolioMarkdown,uid,nextStepIndex,recordStep,phaseGuide} from './model.mjs?v=4';
+import {initialState,newProject,progress,reviseMethod,portfolioMarkdown,uid,nextStepIndex,recordStep,phaseGuide} from './model.mjs?v=5';
 import {configured,localStore,signIn} from './storage.mjs?v=3';
-import {renderView,esc,field} from './views.mjs?v=4';
+import {renderView,esc,field} from './views.mjs?v=5';
+import {normalizeScan,findScanProject,appendScan} from './scan.mjs?v=5';
 const $=id=>document.getElementById(id),root=$('content'),dialog=$('dialog'),form=$('editor');
 const preference='seongsik-workspace-local-open';
 const names={dashboard:'홈',projects:'프로젝트',methodology:'방법론',library:'지식 보관함',review:'회고',portfolio:'포트폴리오 성과',more:'더보기'};
@@ -29,12 +30,33 @@ function download(filename,content,type){const a=document.createElement('a');a.h
 function backup(){if(state&&confirm('백업에는 모든 개인 기록이 포함됩니다. 안전한 위치에 보관하세요.'))download('workspace-backup-'+date()+'.json',JSON.stringify(state,null,2),'application/json');}
 async function exit(){if(saving)return;try{await store?.logout();}catch{}try{localStorage.removeItem(preference)}catch{}landing();notice('작업 공간을 종료했습니다.');}
 function phaseEditorRow(p={name:'',criterion:''}){return `<div class="phase-editor-row"><div class="row"><label>단계 이름</label><button type="button" data-action="remove-phase" class="danger">삭제</button></div><input name="phase-name" aria-label="단계 이름" value="${esc(p.name)}" required placeholder="예: 요구사항 정의"><label>완료 기준</label><textarea name="phase-criterion" aria-label="완료 기준" required placeholder="이 단계가 완료되려면 무엇을 확인해야 하나요?">${esc(p.criterion)}</textarea></div>`;}
+function showScanImport(target){
+ if(store!==localStore){notice('업무용 수집 파일은 로컬 모드에서만 가져올 수 있습니다. 클라우드 저장 정책은 별도로 설정하세요.','error');return;}
+ let scan=null,imported=null,reading=false;
+ editor('PC 프로젝트 가져오기',`<p class="muted form-help">PC에서 생성한 수집 JSON을 선택하세요. 파일의 허용된 요약 항목만 이 브라우저에 저장하며, 소스 코드와 Git 자격 증명은 가져오지 않습니다.</p><div class="field"><label for="scan-file">수집 JSON 파일</label><input type="file" id="scan-file" accept=".json,application/json" required></div><div id="scan-preview" aria-live="polite"></div><div class="field"><label for="scan-target">등록할 프로젝트</label><select id="scan-target" name="target"><option value="new">새 프로젝트 만들기</option>${state.projects.map(p=>`<option value="${esc(p.id)}" ${p.id===target?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div><label class="task"><input type="checkbox" name="approved" required>요약 정보가 개인 Workspace에 저장되어도 되는지 확인했습니다.</label>`,d=>{
+ if(reading||!scan)throw Error('유효한 수집 JSON 파일을 선택하세요.');
+ const matched=findScanProject(state,scan),chosen=textVal(d,'target');
+ if(matched&&chosen!==matched.id)throw Error('이미 연결된 원본이므로 기존 프로젝트에만 갱신할 수 있습니다.');
+ let p=state.projects.find(x=>x.id===chosen);
+ if(!p&&chosen!=='new')throw Error('대상 프로젝트가 없습니다.');
+ if(!p)p=newProject(state,scan.alias,'기존 프로젝트의 개발 현황과 개선 활동을 기록합니다.','검증 근거와 개선 이력을 지속적으로 관리한다.');
+ p=appendScan(p,scan);imported=p;
+ return {...state,projects:replace(state.projects,p)};
+ },{submit:'검토한 정보 저장',after:()=>{if(imported)navigate('projects',imported.id);}});
+ const input=$('scan-file'),preview=$('scan-preview'),select=$('scan-target');
+ input.addEventListener('change',async()=>{scan=null;const f=input.files?.[0];if(!f){preview.textContent='';return;}reading=true;
+ try{if(f.size>65536)throw Error('64KB 이하 수집 JSON만 허용합니다.');const parsed=normalizeScan(JSON.parse((await f.text()).replace(/^\uFEFF/,'')));if(input.files?.[0]!==f)return;scan=parsed;const matched=findScanProject(state,scan);for(const option of select.options)option.disabled=Boolean(matched&&option.value!==matched.id);if(matched)select.value=matched.id;else select.value=target&&state.projects.some(p=>p.id===target)?target:'new';
+ preview.innerHTML=`<div class="criterion"><strong>${esc(scan.alias)} · ${esc(scan.date)}</strong><p>${esc(scan.device||'기기 미표시')} / ${esc(scan.account||'계정 별칭 미표시')}</p><p>${esc(scan.detectedTools.join(', ')||'기술 구성 미확인')}</p><p>Git: ${scan.git?'확인':'미확인'} · 테스트 선언: ${scan.testScriptDeclared?'있음':'미확인'} · 실행 결과 미검증</p><p>${matched?'기존 연결 프로젝트에 변경 이력을 추가합니다.':'기존 프로젝트를 선택하면 기록을 유지하며 연결합니다.'}</p></div>`;
+ }catch(e){if(input.files?.[0]===f){scan=null;preview.textContent=e.message;}}finally{if(input.files?.[0]===f)reading=false;}
+ });
+}
 function showProjectEditor(p){let created=null;editor(p?'프로젝트 수정':'새 프로젝트',`<p class="muted form-help">${p?'목표와 성공 기준을 변경할 수 있습니다.':'이름과 목표만 정하면 현재 방법론의 '+state.methods.at(-1).phases.length+'단계가 자동 생성됩니다.'}</p>`+field('name','프로젝트 이름',p?.name||'','text',true,'예: 개인 포트폴리오 개선')+field('description','어떤 문제를 해결할 건가요?',p?.description||'','textarea',true,'예: 방문자가 내 프로젝트 성과를 쉽게 이해하도록 개선')+field('success','완료하면 어떤 상태가 되어야 하나요? (선택)',p?.successCriteria||'','textarea',false,'예: 모바일에서 핵심 사례를 확인하고 문의할 수 있다'),d=>{const name=requireText(textVal(d,'name')),description=requireText(textVal(d,'description')),successCriteria=textVal(d,'success');if(p)return updateProject(p.id,x=>({...x,name,description,successCriteria}));created=newProject(state,name,description,successCriteria);return {...state,projects:[...state.projects,created]};},{submit:p?'수정 저장':'프로젝트 시작',after:()=>{if(created)navigate('projects',created.id);}});}
 function showStep(p,index){const s=p.steps[index];if(!s)throw Error('단계를 찾을 수 없습니다.');const isCurrent=nextStepIndex(p)===index,canFinish=isCurrent||s.done,guide=phaseGuide(s.name);editor(s.name,`<div class="form-step"><span>단계 ${index+1} / ${p.steps.length}</span><strong>${esc(guide[0])}</strong><p>${esc(guide[1])}</p></div><div class="criterion"><strong>완료 기준</strong><p>${esc(s.criterion)}</p></div>${!canFinish?'<p class="muted small">이전 단계가 끝나면 완료할 수 있습니다. 지금은 초안만 작성하세요.</p>':''}`+field('evidence','작업한 내용 또는 확인 근거',s.evidence,'textarea',false,'간단한 내용, 결과, 산출물 링크 등을 작성'),(d,mode)=>updateProject(p.id,x=>recordStep(x,index,textVal(d,'evidence'),canFinish&&mode==='complete')),{submit:s.done?'수정 저장':canFinish?'완료하고 다음 단계':'초안 저장',draft:canFinish?(s.done?'다시 진행':'임시 저장'):'',after:()=>render(true)});}
 function showReview(r,project=''){editor(r?'회고 수정':'프로젝트 회고',`<p class="muted form-help">잘된 점과 부족한 점을 한 가지씩 남겨도 충분합니다.</p>`+projectOptions(r?.project||project)+field('title','회고 제목',r?.title||'','text',true,'예: 요구사항 정의 과정 회고')+field('lesson','무엇을 배웠나요?',r?.lesson||'','textarea',true,'잘된 점, 실수, 발견한 내용')+field('improvement','다음에는 어떻게 개선할 건가요?',r?.improvement||'','textarea',true,'예: 구현 전에 예외 상황 3개를 확인한다'),d=>({...state,reviews:replace(state.reviews,{id:r?.id||uid(),project:textVal(d,'project'),title:requireText(textVal(d,'title')),lesson:requireText(textVal(d,'lesson')),improvement:requireText(textVal(d,'improvement')),date:date()})}),{after:()=>navigate('review')});}
 function showPublication(r,project=''){editor(r?'성과 초안 수정':'포트폴리오 성과',projectOptions(r?.project||project)+field('title','성과 제목',r?.title||'')+field('problem','해결할 문제',r?.problem||'','textarea')+field('approach','어떻게 해결했나요?',r?.approach||'','textarea')+field('result','검증된 결과',r?.result||'','textarea'),d=>({...state,publications:replace(state.publications,{id:r?.id||uid(),project:textVal(d,'project'),title:requireText(textVal(d,'title')),problem:requireText(textVal(d,'problem')),approach:requireText(textVal(d,'approach')),result:requireText(textVal(d,'result')),reviewed:false})}),{after:()=>navigate('portfolio')});}
 async function action(a,id){const p=state.projects.find(x=>x.id===id),current=state.projects.find(x=>x.id===selected);
  if(a==='open'){navigate('projects',id);return;}if(a==='back'){navigate('projects');return;}
+ if(a==='import-scan'){showScanImport(id||selected);return;}
  if(a==='new-project'||a==='edit-project'){showProjectEditor(p);return;}
  if(a==='guided-step'){showStep(current,Number(id));return;}
  if(a==='decision'){editor('의사결정 기록',field('title','의사결정 주제','','text',true,'예: 저장 방식 선택')+field('body','대안·선택 이유·결과','','textarea',true,'어떤 선택지를 비교했고 왜 결정했나요?'),d=>updateProject(id,x=>({...x,notes:[...x.notes,{id:uid(),title:requireText(textVal(d,'title')),body:requireText(textVal(d,'body')),date:date()}]})));return;}
