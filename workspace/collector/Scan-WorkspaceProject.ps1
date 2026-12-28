@@ -50,6 +50,11 @@ $key=[IO.File]::ReadAllBytes($keyPath)
 if($key.Length -ne 32){throw 'Local collector identity is invalid. Keep the original identity file to preserve matching.'}
 $hmac=New-Object Security.Cryptography.HMACSHA256
 try{$hmac.Key=$key;$sourceId='src-'+([BitConverter]::ToString($hmac.ComputeHash([Text.Encoding]::UTF8.GetBytes($root.ToLowerInvariant()))).Replace('-','').ToLowerInvariant())}finally{$hmac.Dispose()}
+function Get-Fingerprint([string]$Value) {
+ $mac=New-Object Security.Cryptography.HMACSHA256
+ try{$mac.Key=$key;return 'fp-'+([BitConverter]::ToString($mac.ComputeHash([Text.Encoding]::UTF8.GetBytes($Value))).Replace('-','').ToLowerInvariant())}finally{$mac.Dispose()}
+}
+$quality=[ordered]@{readme=$false;lockfile=$false;ci=$false;lint=$false;typecheck=$false;build=$false}
 $allowed=@('@angular/core','@nestjs/core','@playwright/test','@prisma/client','angular','cypress','eslint','express','fastify','jest','next','playwright','prisma','react','typescript','vitest','vue')
 $manifests=0;$features=@();$testScript=$false
 $dirs=@($root)
@@ -58,6 +63,8 @@ foreach($dir in Get-ChildItem -LiteralPath $root -Directory | Where-Object {$_.N
  if($dir.Name -in @('apps','packages','services')){$dirs+=@(Get-ChildItem -LiteralPath $dir.FullName -Directory | Where-Object {-not $_.Name.StartsWith('.') -and $_.Name -ne 'node_modules' -and -not ($_.Attributes -band [IO.FileAttributes]::ReparsePoint)} | Select-Object -First 100 -ExpandProperty FullName)}
 }
 foreach($dir in $dirs){
+ foreach($name in @('README.md','README','README.rst')){if(Test-Path -LiteralPath (Join-Path $dir $name) -PathType Leaf){$quality.readme=$true}}
+ foreach($name in @('package-lock.json','pnpm-lock.yaml','yarn.lock','bun.lock','bun.lockb','poetry.lock','uv.lock','Cargo.lock')){if(Test-Path -LiteralPath (Join-Path $dir $name) -PathType Leaf){$quality.lockfile=$true}}
  $manifestPath=Join-Path $dir 'package.json'
  if(Test-Path -LiteralPath $manifestPath -PathType Leaf){
   try{
@@ -66,11 +73,18 @@ foreach($dir in $dirs){
    $manifests++
    $deps=@($manifest.dependencies.PSObject.Properties.Name)+@($manifest.devDependencies.PSObject.Properties.Name)
    $features+=@($allowed|Where-Object {$_ -in $deps})
-   if($manifest.scripts.PSObject.Properties.Name -match '^test(:|$)'){$testScript=$true}
+   $scripts=@($manifest.scripts.PSObject.Properties.Name)
+   if($scripts -match '^test(:|$)'){$testScript=$true}
+   if($scripts -match '^lint(:|$)'){$quality.lint=$true}
+   if($scripts -match '^(typecheck|type-check|check:types)(:|$)'){$quality.typecheck=$true}
+   if($scripts -match '^build(:|$)'){$quality.build=$true}
   }catch{Write-Warning 'One package manifest could not be parsed.'}
  }
 }
-$git=$false;$lastCommitDate=$null;$trackedChanges=$null
+$workflowDir=Join-Path $root '.github/workflows'
+if(Test-Path -LiteralPath $workflowDir -PathType Container){$quality.ci=[bool](Get-ChildItem -LiteralPath $workflowDir -File | Where-Object {$_.Extension -in @('.yml','.yaml')} | Select-Object -First 1)}
+foreach($name in @('.gitlab-ci.yml','azure-pipelines.yml','Jenkinsfile')){if(Test-Path -LiteralPath (Join-Path $root $name) -PathType Leaf){$quality.ci=$true}}
+$git=$false;$lastCommitDate=$null;$trackedChanges=$null;$commitFingerprint=$null;$statusFingerprint=$null
 if((Get-Command git -ErrorAction SilentlyContinue) -and (Test-Path -LiteralPath (Join-Path $root '.git'))){
  $inside=& git -C $root -c core.fsmonitor=false rev-parse --is-inside-work-tree 2>$null
  $git=($LASTEXITCODE -eq 0 -and $inside -eq 'true')
@@ -78,11 +92,14 @@ if((Get-Command git -ErrorAction SilentlyContinue) -and (Test-Path -LiteralPath 
   $lastCommitDate=& git -C $root -c core.fsmonitor=false log -1 --format=%cs 2>$null
   if($LASTEXITCODE -ne 0){$lastCommitDate=$null}
   $status=@(& git -C $root -c core.fsmonitor=false --no-optional-locks status --porcelain --untracked-files=no 2>$null)
-  if($LASTEXITCODE -eq 0){$trackedChanges=$status.Count}
+  if($LASTEXITCODE -eq 0){$trackedChanges=$status.Count;$statusFingerprint=Get-Fingerprint ('status:'+($status -join [Environment]::NewLine))}
+  $head=& git -C $root -c core.fsmonitor=false rev-parse --verify HEAD 2>$null
+  if($LASTEXITCODE -eq 0 -and $head -match '^[a-f0-9]{40,64}$'){$commitFingerprint=Get-Fingerprint ('head:'+$head)}
  }
 }
 $data=[pscustomobject]@{
- schema='workspace-local-scan-v2'
+ schema='workspace-local-scan-v3'
+ commitFingerprint=$commitFingerprint;statusFingerprint=$statusFingerprint;quality=$quality
  sourceId=$sourceId;alias=$Alias;device=$Device;account=$Account
  date=(Get-Date -Format 'yyyy-MM-dd');scannedAt=[DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ss.fffZ')
  git=$git;lastCommitDate=$lastCommitDate;trackedChanges=$trackedChanges
