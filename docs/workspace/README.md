@@ -15,18 +15,20 @@
 ## 갤럭시 PWA 설치
 갤럭시 Chrome 또는 삼성 인터넷에서 `https://seongsik082.github.io/workspace/`로 접속하고 메뉴의 앱 설치 또는 홈 화면에 추가를 선택한다. Workspace 상단 앱 설치 버튼은 브라우저가 지원하는 경우 네이티브 설치 안내를 열고, 지원하지 않는 경우 메뉴 안내를 표시한다. manifest의 standalone 모드와 전용 192/512 아이콘을 사용하며 서비스 워커는 공개 앱 파일만 캐시한다. 로컬 모드는 앱 파일 캐시 이후 오프라인에서도 사용할 수 있으나, 클라우드 저장은 네트워크가 필요하다. 실제 갤럭시 기기에서의 설치 확인은 별도 필요하다.
 
-## 무료 클라우드 모드 설정 (사용자가 선택하여 진행)
-1. Supabase의 Free 플랜 프로젝트를 생성한다. 유료 플랜이나 결제 수단 등록이 필요하다면 중단한다.
-2. SQL Editor에서 이 문서와 함께 있는 `schema.sql`을 실행한다. `workspace_state`에는 사용자의 UUID별로 JSON 상태와 revision이 저장되며, RLS가 다른 사용자의 데이터 조회·변경을 막는다.
-3. Authentication의 이메일/비밀번호 제공자를 활성화하고 직접 자신의 사용자 계정을 생성한다. 공개 회원가입을 비활성화한다. 서비스 역할 키는 사용하지 않는다.
-4. `workspace/config.mjs`의 `supabaseUrl` 및 **공개 publishable key 또는 legacy anon key만** 입력한다. 비밀번호, DB 연결 문자열, secret/service_role key, 실제 업무 정보는 절대 커밋하지 않는다.
-5. 배포 후 본인 계정 로그인, 저장, 로그아웃 및 다른 계정 접근 차단을 확인한다. 브라우저 새로고침 및 액세스 토큰 만료 시 다시 로그인해야 한다. 로그인 토큰은 메모리에만 보관한다. 동일 계정의 충돌하는 저장은 revision 비교로 거절한다. 실패 시 최신 데이터 확인 후 다시 편집한다.
+## 무료 클라우드 모드 설정: 인증 앱 OTP 전용
+1. Supabase Free 프로젝트를 생성한다. 유료 플랜이나 결제 수단 등록이 필요하다면 중단한다. `otp-schema.sql`을 SQL Editor에서 실행한다. 기존 `schema.sql`은 이전 이메일/비밀번호 방식의 참고용이며 신규 설치에 필요하지 않다.
+2. 개인 기기에서 신뢰할 수 있는 CSPRNG로 20바이트 이상의 무작위 비밀 키를 Base32 형식으로 생성한다. Google Authenticator의 설정 키 입력 메뉴에서 계정 이름 Workspace, 시간 기반(TOTP), 6자리, 30초를 설정한다. **키를 GitHub·채팅·URL·브라우저 설정 파일에 올리지 않는다.** 키는 안전한 비밀번호 관리자에 복구용으로 보관한다.
+3. Supabase Edge Function 비밀 환경 변수 `WORKSPACE_TOTP_SECRET`에 동일한 키를 등록한다. `edge/index.ts`, `edge/totp.mjs`를 같은 함수 폴더에 복사하여 `workspace-otp`라는 이름으로 배포한다. 이 전용 함수는 사용자 JWT 대신 자체 OTP/세션을 검증하므로 해당 함수만 `verify_jwt=false`로 설정한다. 서비스 역할 키는 Edge Function의 제공된 비밀 환경 변수만 사용한다.
+4. `workspace/config.mjs`의 `otpEndpoint`를 `https://<project-ref>.supabase.co/functions/v1/workspace-otp`로 설정한다. 공개 URL만 커밋한다. 사용자 입력은 인증 앱의 6자리 코드 하나뿐이다.
+5. 실제 함수 배포 후 올바른 코드, 잘못된 코드, 재사용, 비인증 저장 거절, 저장/로그아웃/다른 기기 조회를 검증한다. 독립 보안 검토 전 실제 회사 자료는 저장하지 않는다.
 
-무료 플랜은 용량 및 활동 제한이 있고 장기 미사용 시 일시 정지될 수 있다. 로컬 데이터는 클라우드로 자동 이동하지 않는다. 공개 사이트의 소스는 항상 공개되며, 로그인은 **데이터** 보호를 위한 것이다. 클라우드 RLS와 실제 로그인은 프로젝트 개설 이후 검증해야 한다.
+보호 설계: 5분당 최대 5번, 성공 전 누적 10번 시도 시 전역 잠금, 같은 OTP 시간 단계 재사용 방지, DB 직접 접근 차단, 해시로 저장하는 256비트 세션 토큰(최대 8시간), 수정 충돌 방지. 단일 사용자용이라 외부의 고의적 인증 시도로 잠금이 발생할 수 있다. 정상 사용자가 잠겼다면 키 노출 여부를 먼저 확인하고 SQL Editor에서 `update public.workspace_otp_guard set attempts=0,total_attempts=0,window_start=now() where id=1;`를 실행한다. 인증 앱 분실/유출 시 새 키를 등록하고 `delete from public.workspace_otp_sessions;`로 기존 세션을 취소하며 `last_counter`를 -1로 초기화한다. OTP 키는 저장소에 넣지 않는다.
+
+무료 플랜은 용량 및 활동 제한이 있고 미사용 시 일시 정지될 수 있다. 로컬 데이터는 자동 이전되지 않는다. 공개 사이트의 소스는 항상 공개되며 인증은 **데이터**를 보호한다. 현재 Edge Function 및 실제 DB는 아직 배포·검증되지 않았다. 페이지 새로고침 또는 앱 재실행 시 다시 OTP 인증이 필요하다.
 
 ## 운영/개발
 ```sh
-node --test tests/workspace-model.test.mjs
+node --test tests/workspace-model.test.mjs tests/workspace-totp.test.mjs
 node --check workspace/app.mjs
 node --check workspace/storage.mjs
 bundle exec jekyll serve --baseurl=""
