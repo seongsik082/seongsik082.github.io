@@ -2,25 +2,26 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#121a2b">
-  <title>Workspace · 김성식</title><link rel="stylesheet" href="style.css">
+  <meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#f5f6fa">
+  <meta name="description" content="개인 프로젝트와 업무 방법론을 관리하는 Workspace">
+  <title>Workspace · 김성식</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="design.css"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 </head>
 <body>
   <aside class="sidebar">
-    <a class="brand" href="../"><span>SEONGSIK</span><small>Personal Workspace</small></a>
+    <a class="brand" href="../"><span class="brand-mark" aria-hidden="true">W</span><span class="brand-name">Workspace<small>SEONGSIK · Personal</small></span></a>
     <nav aria-label="Workspace 메뉴" id="navigation">
-      <button data-view="dashboard" aria-current="page">Overview</button>
-      <button data-view="projects">Projects</button>
-      <button data-view="methodology">Methodology</button>
-      <button data-view="library">Templates & Knowledge</button>
-      <button data-view="review">Retrospective</button>
-      <button data-view="portfolio">Portfolio</button>
+      <button data-view="dashboard" aria-current="page"><span class="nav-glyph" aria-hidden="true">▦</span>대시보드</button>
+      <button data-view="projects"><span class="nav-glyph" aria-hidden="true">▤</span>프로젝트</button>
+      <button data-view="methodology"><span class="nav-glyph" aria-hidden="true">⌘</span>방법론</button>
+      <button data-view="library"><span class="nav-glyph" aria-hidden="true">◇</span>지식·템플릿</button>
+      <button data-view="review"><span class="nav-glyph" aria-hidden="true">↻</span>회고</button>
+      <button data-view="portfolio"><span class="nav-glyph" aria-hidden="true">▧</span>성과</button>
     </nav>
-    <div class="side-bottom"><span id="storage-label">연결 확인 중</span><a href="../">← 공개 포트폴리오</a><button id="logout" hidden>로그아웃</button></div>
+    <div class="side-bottom"><span class="storage-label" id="storage-label">연결 확인 중</span><a href="../">공개 포트폴리오 ↗</a><button id="logout" class="secondary" hidden>종료</button></div>
   </aside>
-  <main><header class="top"><span>WORKSPACE</span><button id="export" class="secondary" hidden>백업 내보내기</button></header>
+  <main><header class="top"><div class="breadcrumb"><span>내 작업 공간</span><span class="slash">/</span><strong id="current-view">시작</strong></div><div class="top-actions"><button id="install" class="secondary" hidden>앱 설치</button><button id="export" class="secondary" hidden>백업</button></div></header>
     <div id="notice" role="status" aria-live="polite"></div><div id="content"></div>
   </main>
   <dialog id="dialog"><form id="editor"><div id="editor-body"></div><div class="actions"><button type="button" id="cancel" class="secondary">취소</button><button type="submit">저장</button></div></form></dialog>
-  <script type="module" src="app.mjs"></script>
+  <script type="module" src="app.mjs"></script><script src="pwa.js" defer></script>
 </body></html>
