@@ -1,10 +1,10 @@
-# 김성식 기술 블로그
+# 김성식 · Product Engineer 포트폴리오
 
-Java, Spring, Database, API, 운영 이슈를 백엔드 개발자 관점에서 정리하는 GitHub Pages + Jekyll 블로그입니다.
+문제 정의부터 제품 설계, 풀스택 개발, 검증과 운영을 연결하는 Product Engineer의 GitHub Pages + Jekyll 포트폴리오입니다.
 
 ## 블로그 방향
 
-이 저장소는 단순한 포트폴리오 페이지보다, 백엔드 개발자가 실제로 운영과 트러블슈팅을 기록하는 블로그를 목표로 합니다.
+기존 백엔드 실무 경험과 기술 기록을 유지하면서 제품 개발 방법론, 개인 프로젝트와 AI 활용 경험을 확장합니다.
 글은 가능하면 다음 흐름으로 씁니다.
 
 1. 왜 이 문제가 운영에서 보이는가
@@ -24,6 +24,8 @@ Java, Spring, Database, API, 운영 이슈를 백엔드 개발자 관점에서 �
 - `_layouts/`, `_includes/`: 공통 레이아웃
 - `assets/css/style.css`: 전체 스타일
 - `_config.yml`: 사이트 메타데이터
+- `workspace/`: 개인 프로젝트 관리 화면 (로컬 모드 또는 별도 인증 구성)
+- `docs/workspace/`: 무료 저장 및 인증 설정 안내
 
 ## 로컬에서 실행하기
 

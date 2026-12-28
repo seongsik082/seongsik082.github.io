@@ -8,7 +8,7 @@ permalink: /topics/
 
 <section class="page-title">
   <p class="eyebrow">Topics</p>
-  <h1>백엔드 개발 주제를 영역별로 모아봅니다.</h1>
+  <h1>제품 개발과 운영에 필요한 기술 주제를 영역별로 모아봅니다.</h1>
   <p class="page-description">
     시간순으로 글을 읽기보다, Java, Spring, API, Database, 운영 주제처럼 문제 영역별로 탐색하고 싶다면 이 페이지에서 시작하면 됩니다.
   </p>
