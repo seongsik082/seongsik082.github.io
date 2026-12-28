@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#121a2b">
+  <title>Workspace · 김성식</title><link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="../"><span>SEONGSIK</span><small>Personal Workspace</small></a>
+    <nav aria-label="Workspace 메뉴" id="navigation">
+      <button data-view="dashboard" aria-current="page">Overview</button>
+      <button data-view="projects">Projects</button>
+      <button data-view="methodology">Methodology</button>
+      <button data-view="library">Templates & Knowledge</button>
+      <button data-view="review">Retrospective</button>
+      <button data-view="portfolio">Portfolio</button>
+    </nav>
+    <div class="side-bottom"><span id="storage-label">연결 확인 중</span><a href="../">← 공개 포트폴리오</a><button id="logout" hidden>로그아웃</button></div>
+  </aside>
+  <main><header class="top"><span>WORKSPACE</span><button id="export" class="secondary" hidden>백업 내보내기</button></header>
+    <div id="notice" role="status" aria-live="polite"></div><div id="content"></div>
+  </main>
+  <dialog id="dialog"><form id="editor"><div id="editor-body"></div><div class="actions"><button type="button" id="cancel" class="secondary">취소</button><button type="submit">저장</button></div></form></dialog>
+  <script type="module" src="app.mjs"></script>
+</body></html>
