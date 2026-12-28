@@ -1,7 +1,9 @@
-import {initialState,newProject,progress,reviseMethod,portfolioMarkdown,uid,nextStepIndex,recordStep,phaseGuide} from './model.mjs?v=5';
+import {initialState,newProject,progress,reviseMethod,portfolioMarkdown,uid,nextStepIndex,recordStep,phaseGuide} from './model.mjs?v=6';
 import {configured,localStore,signIn} from './storage.mjs?v=3';
-import {renderView,esc,field} from './views.mjs?v=5';
-import {normalizeScan,findScanProject,appendScan} from './scan.mjs?v=5';
+import {renderView,esc,field} from './views.mjs?v=6';
+import {normalizeScan,findScanProject,appendScan} from './scan.mjs?v=6';
+import {addImprovement,updateImprovement,latestProjectScan,qualitySuggestions,reviewPrompt} from './quality.mjs?v=6';
+import {mergeBackup,prepareCloudTransfer,readCloudTransfer} from './transfer.mjs?v=6';
 const $=id=>document.getElementById(id),root=$('content'),dialog=$('dialog'),form=$('editor');
 const preference='seongsik-workspace-local-open';
 const names={dashboard:'홈',projects:'프로젝트',methodology:'방법론',library:'지식 보관함',review:'회고',portfolio:'포트폴리오 성과',more:'더보기'};
@@ -50,12 +52,39 @@ function showScanImport(target){
  }catch(e){if(input.files?.[0]===f){scan=null;preview.textContent=e.message;}}finally{if(input.files?.[0]===f)reading=false;}
  });
 }
+function showImprovement(p,idea=null,existing=null){
+ const priority=existing?.priority||idea?.priority||'보통';
+ editor(existing?'개선 사항 업데이트':'개선 사항 등록',existing?`<p><strong>${esc(existing.title)}</strong></p><p class="muted">${esc(existing.description)}</p><div class="field"><label for="improvement-status">상태</label><select id="improvement-status" name="status">${['할 일','진행 중','완료'].map(x=>`<option ${x===existing.status?'selected':''}>${x}</option>`).join('')}</select></div>`+field('evidence','검증 근거 (완료 시 필수)',existing.evidence,'textarea',false,'실행 결과 또는 확인 근거') :field('title','개선 제목',idea?.title||'')+field('description','개선 방법 또는 완료 기준',idea?.action||'','textarea',false)+`<div class="field"><label for="improvement-priority">우선순위</label><select name="priority" id="improvement-priority">${['높음','보통','낮음'].map(x=>`<option ${x===priority?'selected':''}>${x}</option>`).join('')}</select></div>`,d=>updateProject(p.id,x=>existing?updateImprovement(x,existing.id,textVal(d,'status'),textVal(d,'evidence')):addImprovement(x,{title:textVal(d,'title'),description:textVal(d,'description'),priority:textVal(d,'priority'),source:idea?.key||''})));
+}
+function showReviewPrompt(p){
+ const prompt=reviewPrompt(latestProjectScan(p));
+ editor('AI 검토 요청',`<p class="muted">자동 분석 API를 호출하지 않습니다. 이 프롬프트를 현재 프로젝트를 읽을 수 있는 승인된 AI 도구에 전달하세요. 회사 코드와 비밀 정보는 반출하지 마세요.</p><div class="field"><label for="review-prompt">검토 요청 프롬프트</label><textarea id="review-prompt" rows="12" readonly>${esc(prompt)}</textarea></div><button type="button" class="secondary full-button" data-action="copy-review-prompt">프롬프트 복사</button>`,()=>null,{submit:'닫기'});
+}
+function showCloudExport(){
+ if(store!==localStore){notice('로컬 프로젝트에서 이전용 파일을 생성하세요.','error');return;}
+ if(!state.projects.length){notice('이전할 프로젝트가 없습니다.','error');return;}
+ let transfer=null;
+ editor('클라우드 이전용 파일 만들기',`<p class="muted">개인 프로젝트만 선택하세요. PC 수집 이력과 공통 지식은 제외합니다. 선택한 프로젝트의 목표, 단계 기록, 방법론, 개선 사항, 회고 및 성과는 포함되므로 반드시 파일 내용을 검토하세요. 이 동작은 업로드하지 않습니다.</p>${state.projects.map(p=>`<label class="task"><input type="checkbox" name="projects" value="${esc(p.id)}">${esc(p.name)}</label>`).join('')}<label class="task"><input type="checkbox" required>반출 권한이 있는 개인 기록만 선택했습니다.</label>`,d=>{transfer=prepareCloudTransfer(state,d.getAll('projects'));download('workspace-cloud-transfer-'+date()+'.json',JSON.stringify(transfer,null,2),'application/json');return null;},{submit:'이전용 JSON 내려받기'});
+}
+function showRestore(){
+ const cloud=store!==localStore;
+ let result=null,reading=false;
+ editor(cloud?'검토한 클라우드 이전 파일 가져오기':'백업 병합 가져오기',`<p class="muted">${cloud?'개인 기록만 포함한 이전 전용 JSON을 선택하세요. 검토 후 저장하면 인증된 DB에 전송됩니다. ':''}기존 기록은 덮어쓰지 않습니다. 동일 ID의 다른 내용, 방법론 버전 또는 수집 원본 충돌이 있으면 전체 병합을 중단합니다.</p><div class="field"><label for="backup-file">Workspace 백업 JSON</label><input type="file" id="backup-file" accept=".json,application/json" required></div><div id="backup-preview" aria-live="polite"></div><label class="task"><input type="checkbox" name="approved" required>${cloud?'선택 파일 전체의 내용을 검토했으며 클라우드 저장 권한이 있습니다.':'이 브라우저에만 저장되는 백업인지 확인했습니다.'}</label>`,()=>{if(reading||!result)throw Error('검증된 백업을 먼저 선택하세요.');if(result.conflicts.length)throw Error('충돌이 있어 저장할 수 없습니다. 기존 기록은 변경되지 않았습니다.');return result.state;},{submit:'검토 후 병합',after:()=>navigate('dashboard')});
+ const input=$('backup-file'),preview=$('backup-preview');input.addEventListener('change',async()=>{result=null;const f=input.files?.[0];if(!f){preview.textContent='';return;}reading=true;try{if(f.size>1048576)throw Error('1MB 이하 백업만 가져올 수 있습니다.');const raw=JSON.parse((await f.text()).replace(/^\uFEFF/,''));const r=mergeBackup(state,cloud?readCloudTransfer(raw):raw);if(input.files?.[0]!==f)return;result=r;preview.textContent=r.conflicts.length?'충돌 '+r.conflicts.length+'건: 병합하지 않습니다.':'추가할 프로젝트 '+r.added.projects+'개, 지식 '+r.added.assets+'개, 회고 '+r.added.reviews+'개, 방법론 '+r.added.methods+'개, 성과 '+r.added.publications+'개';}catch(e){if(input.files?.[0]===f)preview.textContent=e.message;}finally{if(input.files?.[0]===f)reading=false;}});
+}
 function showProjectEditor(p){let created=null;editor(p?'프로젝트 수정':'새 프로젝트',`<p class="muted form-help">${p?'목표와 성공 기준을 변경할 수 있습니다.':'이름과 목표만 정하면 현재 방법론의 '+state.methods.at(-1).phases.length+'단계가 자동 생성됩니다.'}</p>`+field('name','프로젝트 이름',p?.name||'','text',true,'예: 개인 포트폴리오 개선')+field('description','어떤 문제를 해결할 건가요?',p?.description||'','textarea',true,'예: 방문자가 내 프로젝트 성과를 쉽게 이해하도록 개선')+field('success','완료하면 어떤 상태가 되어야 하나요? (선택)',p?.successCriteria||'','textarea',false,'예: 모바일에서 핵심 사례를 확인하고 문의할 수 있다'),d=>{const name=requireText(textVal(d,'name')),description=requireText(textVal(d,'description')),successCriteria=textVal(d,'success');if(p)return updateProject(p.id,x=>({...x,name,description,successCriteria}));created=newProject(state,name,description,successCriteria);return {...state,projects:[...state.projects,created]};},{submit:p?'수정 저장':'프로젝트 시작',after:()=>{if(created)navigate('projects',created.id);}});}
 function showStep(p,index){const s=p.steps[index];if(!s)throw Error('단계를 찾을 수 없습니다.');const isCurrent=nextStepIndex(p)===index,canFinish=isCurrent||s.done,guide=phaseGuide(s.name);editor(s.name,`<div class="form-step"><span>단계 ${index+1} / ${p.steps.length}</span><strong>${esc(guide[0])}</strong><p>${esc(guide[1])}</p></div><div class="criterion"><strong>완료 기준</strong><p>${esc(s.criterion)}</p></div>${!canFinish?'<p class="muted small">이전 단계가 끝나면 완료할 수 있습니다. 지금은 초안만 작성하세요.</p>':''}`+field('evidence','작업한 내용 또는 확인 근거',s.evidence,'textarea',false,'간단한 내용, 결과, 산출물 링크 등을 작성'),(d,mode)=>updateProject(p.id,x=>recordStep(x,index,textVal(d,'evidence'),canFinish&&mode==='complete')),{submit:s.done?'수정 저장':canFinish?'완료하고 다음 단계':'초안 저장',draft:canFinish?(s.done?'다시 진행':'임시 저장'):'',after:()=>render(true)});}
 function showReview(r,project=''){editor(r?'회고 수정':'프로젝트 회고',`<p class="muted form-help">잘된 점과 부족한 점을 한 가지씩 남겨도 충분합니다.</p>`+projectOptions(r?.project||project)+field('title','회고 제목',r?.title||'','text',true,'예: 요구사항 정의 과정 회고')+field('lesson','무엇을 배웠나요?',r?.lesson||'','textarea',true,'잘된 점, 실수, 발견한 내용')+field('improvement','다음에는 어떻게 개선할 건가요?',r?.improvement||'','textarea',true,'예: 구현 전에 예외 상황 3개를 확인한다'),d=>({...state,reviews:replace(state.reviews,{id:r?.id||uid(),project:textVal(d,'project'),title:requireText(textVal(d,'title')),lesson:requireText(textVal(d,'lesson')),improvement:requireText(textVal(d,'improvement')),date:date()})}),{after:()=>navigate('review')});}
 function showPublication(r,project=''){editor(r?'성과 초안 수정':'포트폴리오 성과',projectOptions(r?.project||project)+field('title','성과 제목',r?.title||'')+field('problem','해결할 문제',r?.problem||'','textarea')+field('approach','어떻게 해결했나요?',r?.approach||'','textarea')+field('result','검증된 결과',r?.result||'','textarea'),d=>({...state,publications:replace(state.publications,{id:r?.id||uid(),project:textVal(d,'project'),title:requireText(textVal(d,'title')),problem:requireText(textVal(d,'problem')),approach:requireText(textVal(d,'approach')),result:requireText(textVal(d,'result')),reviewed:false})}),{after:()=>navigate('portfolio')});}
 async function action(a,id){const p=state.projects.find(x=>x.id===id),current=state.projects.find(x=>x.id===selected);
  if(a==='open'){navigate('projects',id);return;}if(a==='back'){navigate('projects');return;}
+ if(a==='cloud-export'){showCloudExport();return;}
+ if(a==='restore'){showRestore();return;}
+ if(a==='new-improvement'){if(p)showImprovement(p);return;}
+ if(a==='suggest-improvement'){if(current){const idea=qualitySuggestions(latestProjectScan(current)).find(x=>x.key===id);if(idea)showImprovement(current,idea);}return;}
+ if(a==='update-improvement'){if(current){const item=(current.improvements||[]).find(x=>x.id===id);if(item)showImprovement(current,null,item);}return;}
+ if(a==='review-prompt'){if(p)showReviewPrompt(p);return;}
+ if(a==='copy-review-prompt'){try{await navigator.clipboard.writeText($('review-prompt').value);notice('프롬프트를 복사했습니다.');}catch{$('review-prompt').select();notice('텍스트를 선택했습니다. 직접 복사하세요.');}return;}
  if(a==='import-scan'){showScanImport(id||selected);return;}
  if(a==='new-project'||a==='edit-project'){showProjectEditor(p);return;}
  if(a==='guided-step'){showStep(current,Number(id));return;}

@@ -31,3 +31,14 @@ Imports are deliberately enabled only in local mode. Data is saved in this brows
 - Configure Supabase DB and the existing OTP server for the personal Workspace.
 - Explicitly design local-to-cloud migration, permitted summaries, and account/repository access; do not copy company source or automatically sync existing local data.
 - Verify OTP, authorization, rate limiting, import policy, cross-device integrity and recovery before using cloud data.
+## V3 local monitoring and review
+
+Download **Scan-WorkspaceProject.ps1** and **Watch-WorkspaceProject.ps1** into the same local folder. Use a report directory outside any Git checkout. On the same PC, keep the same StateDirectory as before so its source ID remains stable.
+
+```powershell
+.\Watch-WorkspaceProject.ps1 -ProjectPath "C:\Projects\my-app" -Alias "My app" -Device "Home PC" -Account "Personal" -ReportDirectory "C:\WorkspaceReports" -IntervalSeconds 60
+```
+
+The foreground polling loop runs only while PowerShell is open, and stops on Ctrl+C. It creates a new local JSON summary on the first scan and whenever the collected metadata changes. It does not create an OS scheduled task, run project scripts, use the network, or push data to Workspace. Import the generated summary using Projects > PC development status > Scan refresh. V3 detects HEAD changes even on the same date using a keyed fingerprint and tracks status changes. Repeated edits of the same already-modified file may not change the status fingerprint; untracked files are excluded. No source text or raw Git IDs are exported. README, lockfile, CI and lint/typecheck/build/test declarations are evidence of configuration only, not proof of quality or execution.
+
+The quality panel turns observations into proposed improvements. Use the AI review prompt with an approved tool that can read the local project, then record authorized results manually. There is no AI API integration or automatic code audit.
