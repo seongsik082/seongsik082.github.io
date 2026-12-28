@@ -7,13 +7,12 @@ title: Home
 
 <section class="home-hero">
   <div class="home-hero-inner">
-    <p class="eyebrow">Java / Spring Backend Developer</p>
-    <h1>서비스가 안정적으로 돌아갈 때까지 확인하는 백엔드 개발자 김성식입니다.</h1>
+    <p class="eyebrow">PRODUCT ENGINEER · AI-ASSISTED DEVELOPMENT</p>
+    <h1>문제를 정의하고, 기술로 해결하는 Product Engineer 김성식입니다.</h1>
     <p class="home-hero-summary">
-      Java/Spring Boot 기반 웹서비스의 기능 개선과 운영·유지보수를 {{ career.duration }}간 경험했습니다.
-      고객 요청 분석부터 SQL 개선, 테스트, 운영 반영까지 직접 맡아 왔습니다.
+      사용자와 업무의 문제를 이해하고 요구사항 분석부터 설계·개발·검증·운영까지 연결합니다.
+      백엔드 실무 경험을 바탕으로 풀스택 개발과 AI를 활용해 제품의 완성도를 높입니다.
     </p>
-    <p class="home-hero-meta">{{ career.period }} · {{ career.company }} {{ career.team }}</p>
     <div class="hero-actions">
       <a href="{{ site.author.resume_url }}">이력서 보기</a>
       <a href="{{ '/projects/' | relative_url }}">프로젝트 보기</a>
@@ -25,7 +24,7 @@ title: Home
 <section class="home-stats" aria-label="요약">
   <div class="stat-card">
     <strong>{{ career.duration }}</strong>
-    <span>Java/Spring Boot 웹서비스 개선·운영 실무</span>
+    <span>Java/Spring Boot 기반 이전 실무 경력</span>
   </div>
   <div class="stat-card">
     <strong>{{ site.data.portfolio.highlights.size }}건</strong>
@@ -33,7 +32,7 @@ title: Home
   </div>
   <div class="stat-card">
     <strong>{{ site.posts.size }}편</strong>
-    <span>백엔드 개념과 운영 이슈를 정리한 기술 글</span>
+    <span>기술 개념과 운영 문제를 정리한 글</span>
   </div>
 </section>
 
@@ -51,6 +50,41 @@ title: Home
         <h3>{{ item.title }}</h3>
         <p>{{ item.summary }}</p>
         <p class="card-stack">{{ item.stack }}</p>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="home-section">
+  <p class="section-kicker">How I Work</p>
+  <div class="section-head compact">
+    <h2>문제에서 제품까지, 일하는 방식</h2>
+    <a class="text-link" href="{{ '/about/' | relative_url }}#how-i-work">자세히 보기</a>
+  </div>
+  <div class="focus-list">
+    {% for step in site.data.portfolio.working_method %}
+      <article>
+        <p class="section-label">{{ step.label }}</p>
+        <h3>{{ step.title }}</h3>
+        <p>{{ step.summary }}</p>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="home-section">
+  <p class="section-kicker">Projects</p>
+  <div class="section-head compact">
+    <h2>직접 만들어 가는 제품</h2>
+    <a class="text-link" href="{{ '/projects/' | relative_url }}#side-projects">프로젝트 보기</a>
+  </div>
+  <div class="focus-list">
+    {% for project in site.data.portfolio.projects limit:2 %}
+      <article>
+        <p class="section-label">{{ project.label }}</p>
+        <h3>{{ project.title }}</h3>
+        <p>{{ project.summary }}</p>
+        <p class="card-stack">{{ project.stack }}</p>
       </article>
     {% endfor %}
   </div>
@@ -104,12 +138,12 @@ title: Home
 <section class="contact-cta">
   <div>
     <p class="section-kicker">Contact</p>
-    <h2>함께 일할 기회를 찾고 있습니다.</h2>
-    <p>이력서와 포트폴리오에서 더 자세한 경험을 확인하실 수 있습니다. 편하게 연락 주세요.</p>
+    <h2>제품과 기술에 대한 이야기를 나눠요.</h2>
+    <p>프로젝트와 문제 해결 경험, 협업에 관한 이야기를 환영합니다.</p>
   </div>
   <div class="hero-actions">
     <a href="mailto:{{ site.author.email }}">이메일 보내기</a>
     <a href="{{ site.author.resume_url }}">이력서 보기</a>
-    <a href="{{ site.author.portfolio_url }}">포트폴리오</a>
+    <a href="{{ site.author.portfolio_url }}">별도 포트폴리오</a>
   </div>
 </section>

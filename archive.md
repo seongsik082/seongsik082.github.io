@@ -11,7 +11,7 @@ permalink: /posts/
 <section class="posts-hero">
   <div class="posts-hero-inner">
     <h1>Posts</h1>
-    <p>백엔드 학습 노트와 문제 해결 기록을 모아둔 공간입니다.</p>
+    <p>제품 개발에 필요한 기술 개념과 운영 문제 해결 기록을 모아둔 공간입니다.</p>
   </div>
 </section>
 

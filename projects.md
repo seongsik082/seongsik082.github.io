@@ -8,9 +8,9 @@ permalink: /projects/
 
 <section class="page-title">
   <p class="eyebrow">Projects</p>
-  <h1>실제 서비스 운영과 개인 프로젝트에서 쌓은 문제 해결 경험입니다.</h1>
+  <h1>문제를 발견하고 제품으로 해결해 온 경험입니다.</h1>
   <p class="page-description">
-    실무 사례는 무엇이 문제였고, 어떻게 접근했고, 결과가 어땠는지 순서로 정리했습니다.
+    실무 사례와 개인 프로젝트를 구분하고, 문제 · 접근 · 결과를 바탕으로 해결 과정과 기술 선택을 기록합니다.
   </p>
 </section>
 
@@ -27,7 +27,7 @@ permalink: /projects/
     {% for item in site.data.portfolio.highlights %}
       <article class="project-card">
         <div>
-          <p class="section-label">{{ forloop.index | prepend: '0' | slice: -2, 2 }} / {{ item.label }}</p>
+          <p class="section-label">{{ item.label }}</p>
           <h3>{{ item.title }}</h3>
           <p>{{ item.summary }}</p>
         </div>
@@ -45,7 +45,7 @@ permalink: /projects/
   </div>
 </section>
 
-<section>
+<section id="side-projects">
   <div class="section-head compact">
     <div>
       <p class="section-kicker">Side Projects</p>

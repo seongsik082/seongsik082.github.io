@@ -43,15 +43,40 @@ highlights:
     result: "404 오류 발생 후 WAS 설정을 점검·수정해 서비스를 정상 복구했습니다."
     stack: "Service Operations · Git · Jira · Jenkins"
 
+working_method:
+  - label: "DISCOVER"
+    title: "문제와 요구사항 분석"
+    summary: "사용자와 업무 흐름을 이해하고 해결 범위, 예외 상황, 성공 기준을 정의합니다."
+  - label: "DESIGN"
+    title: "대안 비교와 설계"
+    summary: "UI, API, 데이터, 운영 흐름을 함께 고려하고 선택한 기술과 설계의 이유를 명확히 합니다."
+  - label: "DELIVER"
+    title: "AI 활용 개발과 검증"
+    summary: "AI로 탐색·초안·구현을 가속하되, 코드와 결과는 직접 검토하고 테스트합니다."
+  - label: "EVOLVE"
+    title: "운영, 회고, 자산화"
+    summary: "결과와 개선점을 기록하고 반복 가능한 체크리스트와 템플릿으로 발전시킵니다."
+
 skills:
-  - level: "Strong"
-    items: ["Java", "Spring Boot", "SQL", "Tibero"]
-  - level: "Knowledgeable"
-    items: ["JSP", "JavaScript", "HTML", "CSS", "Git", "Jira", "Jenkins"]
-  - level: "Etc"
-    items: ["MariaDB", "MySQL", "MSSQL", "REST API"]
+  - level: "백엔드·데이터 실무"
+    items: ["Java", "Spring Boot", "SQL", "Tibero", "REST API"]
+  - level: "프론트엔드·개인 프로젝트"
+    items: ["React", "TypeScript", "Vite", "JavaScript", "HTML", "CSS", "JSP"]
+  - level: "데이터베이스"
+    items: ["MariaDB", "MySQL", "MSSQL", "Supabase"]
+  - level: "협업·배포·운영"
+    items: ["Git", "Jira", "Jenkins", "Vercel", "GitHub Pages"]
+  - level: "제품 개발 방식"
+    items: ["요구사항 분석", "UI/UX 설계", "AI-Assisted Development", "테스트·운영 검증"]
 
 projects:
+  - label: "WORK IN PROGRESS"
+    title: "Personal Workspace · 프로젝트 수행 체계"
+    summary: "프로젝트별 검증 기준, 의사결정, 방법론 버전, 회고와 성과 초안을 한곳에서 관리하는 개인 도구의 MVP를 개발하고 있습니다. 현재 기본 로직 테스트를 통과했고 인증·동기화 검증은 진행 예정입니다."
+    stack: "JavaScript · GitHub Pages · Supabase (연결 준비)"
+    links:
+      - label: "개발 저장소"
+        url: "https://github.com/seongsik082/seongsik082.github.io"
   - label: "PERSONAL PROJECT"
     title: "Wemate · AI 기반 맞춤형 웹서비스"
     summary: "사용자 목적에 맞는 결과를 제공하는 웹서비스를 기획하고, UI/UX 설계부터 구현과 배포까지 전 과정을 직접 진행했습니다."
@@ -60,7 +85,7 @@ projects:
       - label: "서비스 보기"
         url: "https://marakihau.vercel.app/"
   - label: "PERSONAL PORTFOLIO"
-    title: "백엔드 개발자 포트폴리오"
+    title: "개발자 포트폴리오"
     summary: "실무에서 해결한 문제와 기술 적용 경험을 읽기 쉽게 정리한 React 기반 포트폴리오를 설계하고 배포했습니다."
     stack: "React · TypeScript · Vercel"
     links:

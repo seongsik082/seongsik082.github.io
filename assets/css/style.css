@@ -1481,8 +1481,9 @@ section + section {
     justify-content: center;
   }
 
-  /* 위 .site-nav a 규칙보다 우선해야 모바일에서 GitHub 링크가 실제로 숨겨진다. */
-  .site-nav a.site-nav-github {
+  /* 모바일에서는 핵심 메뉴를 유지하고 GitHub/Workspace는 푸터에서 접근한다. */
+  .site-nav a.site-nav-github,
+  .site-nav a.site-nav-workspace {
     display: none;
   }
 
@@ -1642,3 +1643,7 @@ section + section {
     padding: 22px 0;
   }
 }
+
+/* Public profile: compact, reusable working method description. */
+.work-method dt { margin-top: 16px; }
+.work-method dd { margin: 4px 0 16px; color: var(--muted); }
