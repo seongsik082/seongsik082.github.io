@@ -1,2 +1,2 @@
-// Public browser configuration only. Never put a service_role key or secrets here.
-export const config = { supabaseUrl: '', publishableKey: '' };
+// Public URL only. Never put the TOTP seed, a database key or session token here.
+export const config = { otpEndpoint: '' };
