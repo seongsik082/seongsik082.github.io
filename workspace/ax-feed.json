@@ -1,9 +1,25 @@
 {
-  "updated": "2026-12-29T05:16:05.553515+00:00",
-  "failed": [
-    "GitHub"
-  ],
+  "updated": "2026-12-29T08:02:26.308809+00:00",
+  "failed": [],
   "items": [
+    {
+      "publisher": "GitHub",
+      "title": "Secret scanning adds Anthropic and Baseten detectors",
+      "url": "https://blog.github.com/changelog/2026-12-26-secret-scanning-adds-anthropic-and-baseten-detectors/",
+      "date": "2026-12-26T20:43:11+00:00"
+    },
+    {
+      "publisher": "GitHub",
+      "title": "Automations cron trigger and more in Copilot for JetBrains",
+      "url": "https://blog.github.com/changelog/2026-12-24-automations-cron-trigger-and-more-in-copilot-for-jetbrains/",
+      "date": "2026-12-24T19:35:18+00:00"
+    },
+    {
+      "publisher": "GitHub",
+      "title": "Secret scanning adds CrowdStrike and GoDaddy detectors",
+      "url": "https://blog.github.com/changelog/2026-12-23-secret-scanning-adds-crowdstrike-and-godaddy-detectors/",
+      "date": "2026-12-23T18:35:45+00:00"
+    },
     {
       "publisher": "OpenAI",
       "title": "Animating worlds",
@@ -23,6 +39,18 @@
       "date": "2026-12-22T19:00:00+00:00"
     },
     {
+      "publisher": "GitHub",
+      "title": "Secret scanning adds a detector for Confluent",
+      "url": "https://blog.github.com/changelog/2026-12-22-secret-scanning-adds-a-detector-for-confluent/",
+      "date": "2026-12-22T17:07:53+00:00"
+    },
+    {
+      "publisher": "GitHub",
+      "title": "Public monitoring adds alerts for generic patterns",
+      "url": "https://blog.github.com/changelog/2026-12-22-public-monitoring-adds-alerts-for-generic-patterns/",
+      "date": "2026-12-22T17:03:34+00:00"
+    },
+    {
       "publisher": "OpenAI",
       "title": "An update on OpenAI\u2019s approach to safety cases",
       "url": "https://openai.com/index/openai-safety-cases-update",
@@ -35,10 +63,40 @@
       "date": "2026-12-22T00:00:00+00:00"
     },
     {
+      "publisher": "GitHub",
+      "title": "Email notification fixes on github.com",
+      "url": "https://blog.github.com/changelog/2026-12-21-email-notification-fixes-on-github-com/",
+      "date": "2026-12-21T22:29:48+00:00"
+    },
+    {
+      "publisher": "GitHub",
+      "title": "Claude Opus 5.6 and Claude Sonnet 5.6 in GitHub Copilot",
+      "url": "https://blog.github.com/changelog/2026-12-21-claude-opus-5-6-and-claude-sonnet-5-6-in-github-copilot/",
+      "date": "2026-12-21T22:00:36+00:00"
+    },
+    {
+      "publisher": "GitHub",
+      "title": "Issue timeline preview on by default and draft issue status",
+      "url": "https://blog.github.com/changelog/2026-12-21-issue-timeline-preview-on-by-default-and-draft-issue-status/",
+      "date": "2026-12-21T18:07:50+00:00"
+    },
+    {
+      "publisher": "GitHub",
+      "title": "GPT-Ada is now in private preview for GitHub Copilot",
+      "url": "https://blog.github.com/changelog/2026-12-21-gpt-ada-is-now-in-private-preview-for-github-copilot/",
+      "date": "2026-12-21T14:43:59+00:00"
+    },
+    {
       "publisher": "OpenAI",
       "title": "Introducing OpenAI Voyager",
       "url": "https://openai.com/index/voyager",
       "date": "2026-12-21T14:00:00+00:00"
+    },
+    {
+      "publisher": "GitHub",
+      "title": "Code scanning webhook for completed SARIF uploads",
+      "url": "https://blog.github.com/changelog/2026-12-21-new-webhook-event-for-sarif-processing-completion/",
+      "date": "2026-12-21T08:46:08+00:00"
     },
     {
       "publisher": "OpenAI",
@@ -63,66 +121,6 @@
       "title": "Introducing GPT\u20116.2 Cyber and cyber-critical models in Daybreak",
       "url": "https://openai.com/index/introducing-gpt-6-2-cyber",
       "date": "2026-12-21T00:00:00+00:00"
-    },
-    {
-      "publisher": "OpenAI",
-      "title": "Staying in the loop: Measuring human oversight of agent-mediated AI research",
-      "url": "https://openai.com/index/human-oversight-of-ai-research",
-      "date": "2026-12-18T11:30:00+00:00"
-    },
-    {
-      "publisher": "OpenAI",
-      "title": "How we built Intelligent UI in ChatGPT",
-      "url": "https://openai.com/index/how-we-built-intelligent-ui",
-      "date": "2026-12-18T08:00:00+00:00"
-    },
-    {
-      "publisher": "OpenAI",
-      "title": "Introducing GPT-Live-1.2 with full-duplex video",
-      "url": "https://openai.com/index/introducing-gpt-live-1-2",
-      "date": "2026-12-18T08:00:00+00:00"
-    },
-    {
-      "publisher": "OpenAI",
-      "title": "Qodo reviews code 1.5x as fast with 50% fewer tokens",
-      "url": "https://openai.com/business/customer-stories/qodo",
-      "date": "2026-12-18T00:00:00+00:00"
-    },
-    {
-      "publisher": "OpenAI",
-      "title": "Market beyond your means",
-      "url": "https://openai.com/index/market-beyond-your-means",
-      "date": "2026-12-18T00:00:00+00:00"
-    },
-    {
-      "publisher": "OpenAI",
-      "title": "How a small wealth firm puts ChatGPT, Codex, and dots to work",
-      "url": "https://openai.com/business/customer-stories/abundance-wealth-counselors",
-      "date": "2026-12-18T00:00:00+00:00"
-    },
-    {
-      "publisher": "OpenAI",
-      "title": "From better models to faster inference with Etched",
-      "url": "https://openai.com/index/faster-inference-with-etched",
-      "date": "2026-12-18T00:00:00+00:00"
-    },
-    {
-      "publisher": "OpenAI",
-      "title": "Global post-election report",
-      "url": "https://openai.com/index/global-post-election-report",
-      "date": "2026-12-17T17:00:00+00:00"
-    },
-    {
-      "publisher": "OpenAI",
-      "title": "PerfectTed is making AI everyone\u2019s advantage",
-      "url": "https://openai.com/business/customer-stories/perfectted",
-      "date": "2026-12-17T00:00:00+00:00"
-    },
-    {
-      "publisher": "OpenAI",
-      "title": "How Deutsche Telekom turns conversation into connection",
-      "url": "https://openai.com/business/customer-stories/deutsche-telekom-iaw",
-      "date": "2026-12-16T00:00:00+00:00"
     }
   ]
 }
