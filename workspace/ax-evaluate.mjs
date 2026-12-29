@@ -30,9 +30,12 @@ export function measureAX(input){
 }
 const fmt=n=>Number(n.toFixed(2)).toLocaleString('ko-KR');
 export function axMetrics(m){
+ const delta=(m.beforeMinutes-m.afterMinutes)/m.beforeMinutes*100;
+ const before=m.beforeMinutes/m.cases,after=m.afterMinutes/m.cases;
+ const duration=before<1&&after<1?fmt(before*60)+' → '+fmt(after*60)+'초':fmt(before)+' → '+fmt(after)+'분';
  return [
- ['시간 절감률',fmt((m.beforeMinutes-m.afterMinutes)/m.beforeMinutes*100)+'%'],
- ['건당 시간',fmt(m.beforeMinutes/m.cases)+' → '+fmt(m.afterMinutes/m.cases)+'분'],
+ [delta<0?'시간 증가율':'시간 절감률',fmt(Math.abs(delta))+'%'],
+ ['건당 시간',duration],
  ['오류율',fmt(m.beforeErrors/m.cases*100)+'% → '+fmt(m.afterErrors/m.cases*100)+'%'],
  ['비용 차이',m.beforeCost===null?'미측정':fmt(m.beforeCost-m.afterCost)+'원 (기존−변경)']
  ];
