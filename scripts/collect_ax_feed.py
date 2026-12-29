@@ -9,7 +9,7 @@ from email.utils import parsedate_to_datetime
 
 SOURCES = [
     ("OpenAI", ["https://openai.com/news/rss.xml"], {"openai.com", "www.openai.com"}, {"openai.com", "www.openai.com"}),
-    ("GitHub", ["https://github.blog/feed/", "https://github.com/blog.atom"], {"github.blog", "www.github.blog", "github.com"}, {"github.blog", "www.github.blog"}),
+    ("GitHub", ["https://github.blog/changelog/feed/", "https://github.blog/changelog/all.atom", "https://github.blog/feed/", "https://github.com/blog.atom"], {"github.blog", "www.github.blog", "github.com", "blog.github.com"}, {"github.blog", "www.github.blog"}),
 ]
 DEST = pathlib.Path("workspace/ax-feed.json")
 LIMIT = 8_000_000
@@ -27,7 +27,7 @@ class RestrictedRedirect(urllib.request.HTTPRedirectHandler):
         self.hosts = hosts
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         if not permitted(newurl, self.hosts):
-            raise ValueError("redirect outside approved hosts")
+            raise ValueError("redirect outside approved hosts: "+str(urllib.parse.urlsplit(newurl).hostname))
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 def parse_feed(data, name, hosts):
