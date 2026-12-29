@@ -1,10 +1,11 @@
-import {initialState,newProject,progress,reviseMethod,portfolioMarkdown,uid,nextStepIndex,recordStep,phaseGuide} from './model.mjs?v=7';
+import {AX_QUESTIONS,diagnoseAX,measureAX,axDraft} from './ax-evaluate.mjs?v=8';
+import {initialState,newProject,progress,reviseMethod,portfolioMarkdown,uid,nextStepIndex,recordStep,phaseGuide} from './model.mjs?v=8';
 import {configured,localStore,signIn} from './storage.mjs?v=3';
-import {renderView,esc,field} from './views.mjs?v=7';
-import {normalizeScan,findScanProject,appendScan} from './scan.mjs?v=7';
-import {addImprovement,updateImprovement,latestProjectScan,qualitySuggestions,reviewPrompt} from './quality.mjs?v=7';
-import {mergeBackup,prepareCloudTransfer,readCloudTransfer} from './transfer.mjs?v=7';
-import {AX_RESOURCES,AX_EXAMPLES,axNoteId,axExperimentDescription} from './ax.mjs?v=7';
+import {renderView,esc,field} from './views.mjs?v=8';
+import {normalizeScan,findScanProject,appendScan} from './scan.mjs?v=8';
+import {addImprovement,updateImprovement,latestProjectScan,qualitySuggestions,reviewPrompt} from './quality.mjs?v=8';
+import {mergeBackup,prepareCloudTransfer,readCloudTransfer} from './transfer.mjs?v=8';
+import {AX_RESOURCES,AX_EXAMPLES,axNoteId,axExperimentDescription} from './ax.mjs?v=8';
 const $=id=>document.getElementById(id),root=$('content'),dialog=$('dialog'),form=$('editor');
 const preference='seongsik-workspace-local-open';
 const names={dashboard:'홈',projects:'프로젝트',ax:'AX 연구실',methodology:'방법론',library:'지식 보관함',review:'회고',portfolio:'포트폴리오 성과',more:'더보기'};
@@ -53,6 +54,27 @@ function showScanImport(target){
  }catch(e){if(input.files?.[0]===f){scan=null;preview.textContent=e.message;}}finally{if(input.files?.[0]===f)reading=false;}
  });
 }
+async function loadAxFeed(){
+ const box=$('ax-feed-results');if(!box)return;box.textContent='공개 목록을 불러오는 중…';
+ try{
+ const r=await fetch('https://raw.githubusercontent.com/seongsik082/seongsik082.github.io/main/workspace/ax-feed.json',{cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)});
+ if(!r.ok)throw Error();const feed=await r.json();const allowed=new Set(['openai.com','www.openai.com','github.blog','www.github.blog']);
+ const items=(Array.isArray(feed.items)?feed.items:[]).filter(i=>{try{const u=new URL(i.url);return u.protocol==='https:'&&allowed.has(u.hostname)&&!u.username&&!u.password&&typeof i.title==='string';}catch{return false;}}).slice(0,20);
+ if(!items.length){box.textContent='아직 수집된 목록이 없습니다. 공식 출처에서 최신 소식을 확인하세요.';return;}
+ box.innerHTML=`<p class="muted small">수집 시각: ${esc(feed.updated||'미확인')}${feed.failed?.length?' · 일부 출처 수집 실패':''}</p>`+items.map(i=>`<div class="improvement-row"><small class="muted">${esc(i.publisher)} · ${esc(String(i.date).slice(0,10))}</small><p><a href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">${esc(i.title)}</a></p></div>`).join('');
+ }catch{box.textContent='공개 목록을 불러오지 못했습니다. 인터넷 연결 또는 수집 상태를 확인하세요.';}
+}
+function showAxDiagnosis(id){
+ const p=state.projects.find(x=>x.id===id);if(!p)return;
+ const questions=AX_QUESTIONS.map(([k,label])=>`<div class="field"><label for="ax-${k}">${esc(label)}</label><select id="ax-${k}" name="${k}" required><option value="">선택</option>${[['yes','예'],['no','아니요'],['unknown','모르겠음']].map(([v,t])=>`<option value="${v}" ${p.axDiagnosis?.answers?.[k]===v?'selected':''}>${t}</option>`).join('')}</select></div>`).join('');
+ editor('AX 적용 가능성 진단',`<p class="muted">${esc(p.name)} · 직접 입력한 답변을 기준으로 규칙 기반 추천을 제공합니다. AI 자동 판정은 아닙니다.</p>`+questions,d=>updateProject(id,x=>({...x,axDiagnosis:{...diagnoseAX(Object.fromEntries(d)),date:date()}})),{submit:'진단 결과 저장'});
+}
+function findAxItem(id){for(const p of state.projects){const i=(p.improvements||[]).find(x=>x.id===id&&x.title.startsWith('AX · '));if(i)return {p,i};}return null;}
+function showAxMeasure(id){
+ const found=findAxItem(id);if(!found)return;const {p,i}=found,m=i.axMeasurement||{};
+ const num=(k,label,req=true)=>field(k,label,m[k]??'','number',req).replace('type="number"','type="number" min="0" step="any"');
+ editor('AX 전후 성과 기록',`<p class="muted">${esc(i.title)} · 동일한 비교 건수와 조건으로 측정하세요. 오류 건수는 오류가 발생한 작업 수를 뜻합니다.</p>`+num('cases','비교 작업 건수 (각 방식)')+num('beforeMinutes','기존 총 소요 시간 (분)')+num('afterMinutes','AI 적용 후 총 소요 시간 (분)')+num('beforeErrors','기존 오류 작업 수')+num('afterErrors','AI 적용 후 오류 작업 수')+num('beforeCost','기존 총 비용 (원, 선택)',false)+num('afterCost','AI 적용 후 총 비용 (원, 선택)',false)+field('evidence','측정 조건·근거',m.evidence||'','textarea',true,'비교 범위, 측정일, 검토 기준. 기밀이나 개인 정보는 제외하세요.'),d=>updateProject(p.id,x=>({...x,improvements:x.improvements.map(y=>y.id===id?{...y,axMeasurement:{...measureAX(Object.fromEntries(d)),date:date()}}:y)})),{submit:'측정 결과 저장'});
+}
 function showAxNote(id){
  const source=AX_RESOURCES.find(x=>x.id===id);if(!source)throw Error('자료를 찾을 수 없습니다.');const old=state.assets.find(a=>a.id===axNoteId(id));
  editor('AX 자료 메모',`<p class="muted">${esc(source.publisher)} · ${esc(source.title)}</p><p>${esc(source.apply)}</p>`+field('note','배운 점과 내 프로젝트에 적용할 아이디어',old?.body||'','textarea',true,'예: 업무 흐름에서 사람이 승인할 지점과 평가 기준을 설계한다.'),d=>({...state,assets:replace(state.assets,{id:axNoteId(id),kind:'AX 자료',title:source.title,body:requireText(textVal(d,'note'))})}));
@@ -66,7 +88,7 @@ function showAxExperiment(id){
  const p=state.projects.find(x=>x.id===textVal(d,'project'));if(!p)throw Error('프로젝트를 선택하세요.');
  const description=axExperimentDescription({...Object.fromEntries(d),reference:resource?.title||example?.title||''});targetId=p.id;
  return updateProject(p.id,x=>addImprovement(x,{title:'AX · '+requireText(textVal(d,'title')),description,priority:textVal(d,'priority')}));
- },{submit:'프로젝트 개선 사항에 등록',after:()=>{if(targetId)navigate('projects',targetId);}});
+ },{submit:'프로젝트 개선 사항에 등록',after:()=>navigate('ax')});
 }
 function showImprovement(p,idea=null,existing=null){
  const priority=existing?.priority||idea?.priority||'보통';
@@ -94,6 +116,10 @@ function showReview(r,project=''){editor(r?'회고 수정':'프로젝트 회고'
 function showPublication(r,project=''){editor(r?'성과 초안 수정':'포트폴리오 성과',projectOptions(r?.project||project)+field('title','성과 제목',r?.title||'')+field('problem','해결할 문제',r?.problem||'','textarea')+field('approach','어떻게 해결했나요?',r?.approach||'','textarea')+field('result','검증된 결과',r?.result||'','textarea'),d=>({...state,publications:replace(state.publications,{id:r?.id||uid(),project:textVal(d,'project'),title:requireText(textVal(d,'title')),problem:requireText(textVal(d,'problem')),approach:requireText(textVal(d,'approach')),result:requireText(textVal(d,'result')),reviewed:false})}),{after:()=>navigate('portfolio')});}
 async function action(a,id){const p=state.projects.find(x=>x.id===id),current=state.projects.find(x=>x.id===selected);
  if(a==='open'){navigate('projects',id);return;}if(a==='back'){navigate('projects');return;}
+ if(a==='ax-feed'){await loadAxFeed();return;}
+ if(a==='ax-diagnosis'){showAxDiagnosis(id);return;}
+ if(a==='ax-measure'){showAxMeasure(id);return;}
+ if(a==='ax-draft'){const f=findAxItem(id);if(f)showPublication(state.publications.find(x=>x.id==='ax-draft-'+id)||{...axDraft(f.p,f.i),id:'ax-draft-'+id},f.p.id);return;}
  if(a==='ax-note'){showAxNote(id);return;}
  if(a==='ax-experiment'){showAxExperiment(id);return;}
  if(a==='cloud-export'){showCloudExport();return;}
