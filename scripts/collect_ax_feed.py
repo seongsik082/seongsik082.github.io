@@ -9,7 +9,7 @@ from email.utils import parsedate_to_datetime
 
 SOURCES = [
     ("OpenAI", ["https://openai.com/news/rss.xml"], {"openai.com", "www.openai.com"}, {"openai.com", "www.openai.com"}),
-    ("GitHub", ["https://github.blog/changelog/feed/", "https://github.blog/changelog/all.atom", "https://github.blog/feed/", "https://github.com/blog.atom"], {"github.blog", "www.github.blog", "github.com", "blog.github.com"}, {"github.blog", "www.github.blog"}),
+    ("GitHub", ["https://blog.github.com/changelog/feed/", "https://github.blog/changelog/feed/", "https://github.blog/changelog/all.atom", "https://github.blog/feed/", "https://github.com/blog.atom"], {"github.blog", "www.github.blog", "github.com", "blog.github.com"}, {"github.blog", "www.github.blog", "blog.github.com"}),
 ]
 DEST = pathlib.Path("workspace/ax-feed.json")
 LIMIT = 8_000_000
