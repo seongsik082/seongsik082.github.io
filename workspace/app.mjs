@@ -100,9 +100,9 @@ function showReviewPrompt(p){
 }
 function showCloudExport(){
  if(store!==localStore){notice('로컬 프로젝트에서 이전용 파일을 생성하세요.','error');return;}
- if(!state.projects.length){notice('이전할 프로젝트가 없습니다.','error');return;}
+ if(!state.projects.length&&!state.assets.length){notice('이전할 기록이 없습니다.','error');return;}
  let transfer=null;
- editor('클라우드 이전용 파일 만들기',`<p class="muted">개인 프로젝트만 선택하세요. PC 수집 이력과 공통 지식은 제외합니다. 선택한 프로젝트의 목표, 단계 기록, 방법론, 개선 사항, 회고 및 성과는 포함되므로 반드시 파일 내용을 검토하세요. 이 동작은 업로드하지 않습니다.</p>${state.projects.map(p=>`<label class="task"><input type="checkbox" name="projects" value="${esc(p.id)}">${esc(p.name)}</label>`).join('')}<label class="task"><input type="checkbox" required>반출 권한이 있는 개인 기록만 선택했습니다.</label>`,d=>{transfer=prepareCloudTransfer(state,d.getAll('projects'));download('workspace-cloud-transfer-'+date()+'.json',JSON.stringify(transfer,null,2),'application/json');return null;},{submit:'이전용 JSON 내려받기'});
+ editor('클라우드 이전용 파일 만들기',`<p class="muted">반출 권한이 있는 개인 프로젝트와 지식만 선택하세요. PC 수집 이력은 제외합니다. 선택한 프로젝트의 목표, 단계 기록, 방법론, 개선 사항, 회고 및 성과와 선택한 지식 본문이 포함되므로 반드시 파일 내용을 검토하세요. 이 동작은 업로드하지 않습니다.</p><h3>프로젝트</h3>${state.projects.map(p=>`<label class="task"><input type="checkbox" name="projects" value="${esc(p.id)}">${esc(p.name)}</label>`).join('')||'<p class="muted">프로젝트 없음</p>'}<h3>지식 보관함</h3>${state.assets.map(a=>`<label class="task"><input type="checkbox" name="assets" value="${esc(a.id)}">${esc(a.title)} · ${esc(a.kind)}</label>`).join('')||'<p class="muted">지식 없음</p>'}<label class="task"><input type="checkbox" required>반출 권한이 있는 개인 기록만 선택했습니다.</label>`,d=>{transfer=prepareCloudTransfer(state,d.getAll('projects'),d.getAll('assets'));download('workspace-cloud-transfer-'+date()+'.json',JSON.stringify(transfer,null,2),'application/json');return null;},{submit:'이전용 JSON 내려받기'});
 }
 function showRestore(){
  const cloud=store!==localStore;
