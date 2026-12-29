@@ -58,8 +58,8 @@ async function loadAxFeed(){
  const box=$('ax-feed-results');if(!box)return;box.textContent='공개 목록을 불러오는 중…';
  try{
  const r=await fetch('https://raw.githubusercontent.com/seongsik082/seongsik082.github.io/main/workspace/ax-feed.json',{cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)});
- if(!r.ok)throw Error();const feed=await r.json();const allowed=new Set(['openai.com','www.openai.com','github.blog','www.github.blog']);
- const items=(Array.isArray(feed.items)?feed.items:[]).filter(i=>{try{const u=new URL(i.url);return u.protocol==='https:'&&allowed.has(u.hostname)&&!u.username&&!u.password&&typeof i.title==='string';}catch{return false;}}).slice(0,20);
+ if(!r.ok)throw Error();const feed=await r.json();const allowed=new Set(['openai.com','www.openai.com','github.blog','www.github.blog','blog.github.com']);
+ const items=(Array.isArray(feed.items)?feed.items:[]).filter(i=>{try{const u=new URL(i.url);return u.protocol==='https:'&&allowed.has(u.hostname)&&(!u.port||u.port==='443')&&!u.username&&!u.password&&typeof i.title==='string';}catch{return false;}}).slice(0,20);
  if(!items.length){box.textContent='아직 수집된 목록이 없습니다. 공식 출처에서 최신 소식을 확인하세요.';return;}
  box.innerHTML=`<p class="muted small">수집 시각: ${esc(feed.updated||'미확인')}${feed.failed?.length?' · 일부 출처 수집 실패':''}</p>`+items.map(i=>`<div class="improvement-row"><small class="muted">${esc(i.publisher)} · ${esc(String(i.date).slice(0,10))}</small><p><a href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">${esc(i.title)}</a></p></div>`).join('');
  }catch{box.textContent='공개 목록을 불러오지 못했습니다. 인터넷 연결 또는 수집 상태를 확인하세요.';}
