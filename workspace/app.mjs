@@ -1,10 +1,10 @@
 import {AX_QUESTIONS,diagnoseAX,measureAX,axDraft} from './ax-evaluate.mjs?v=8';
 import {initialState,newProject,progress,reviseMethod,portfolioMarkdown,uid,nextStepIndex,recordStep,phaseGuide} from './model.mjs?v=8';
 import {configured,localStore,signIn} from './storage.mjs?v=9';
-import {renderView,esc,field} from './views.mjs?v=8';
+import {renderView,esc,field} from './views.mjs?v=10';
 import {normalizeScan,findScanProject,appendScan} from './scan.mjs?v=8';
 import {addImprovement,updateImprovement,latestProjectScan,qualitySuggestions,reviewPrompt} from './quality.mjs?v=8';
-import {mergeBackup,prepareCloudTransfer,readCloudTransfer} from './transfer.mjs?v=8';
+import {mergeBackup,prepareCloudTransfer,readCloudTransfer} from './transfer.mjs?v=10';
 import {AX_RESOURCES,AX_EXAMPLES,axNoteId,axExperimentDescription} from './ax.mjs?v=8';
 const $=id=>document.getElementById(id),root=$('content'),dialog=$('dialog'),form=$('editor');
 const preference='seongsik-workspace-local-open';
@@ -106,8 +106,17 @@ function showCloudExport(source=state){
 function showRestore(){
  const cloud=store!==localStore;
  let result=null,reading=false;
- editor(cloud?'검토한 클라우드 이전 파일 가져오기':'백업 병합 가져오기',`<p class="muted">${cloud?'개인 기록만 포함한 이전 전용 JSON을 선택하세요. 검토 후 저장하면 인증된 DB에 전송됩니다. ':''}기존 기록은 덮어쓰지 않습니다. 동일 ID의 다른 내용, 방법론 버전 또는 수집 원본 충돌이 있으면 전체 병합을 중단합니다.</p><div class="field"><label for="backup-file">Workspace 백업 JSON</label><input type="file" id="backup-file" accept=".json,application/json" required></div><div id="backup-preview" aria-live="polite"></div><label class="task"><input type="checkbox" name="approved" required>${cloud?'선택 파일 전체의 내용을 검토했으며 클라우드 저장 권한이 있습니다.':'이 브라우저에만 저장되는 백업인지 확인했습니다.'}</label>`,()=>{if(reading||!result)throw Error('검증된 백업을 먼저 선택하세요.');if(result.conflicts.length)throw Error('충돌이 있어 저장할 수 없습니다. 기존 기록은 변경되지 않았습니다.');return result.state;},{submit:'검토 후 병합',after:()=>navigate('dashboard')});
- const input=$('backup-file'),preview=$('backup-preview');input.addEventListener('change',async()=>{result=null;const f=input.files?.[0];if(!f){preview.textContent='';return;}reading=true;try{if(f.size>1048576)throw Error('1MB 이하 백업만 가져올 수 있습니다.');const raw=JSON.parse((await f.text()).replace(/^\uFEFF/,''));const r=mergeBackup(state,cloud?readCloudTransfer(raw):raw);if(input.files?.[0]!==f)return;result=r;preview.textContent=r.conflicts.length?'충돌 '+r.conflicts.length+'건: 병합하지 않습니다.':'추가할 프로젝트 '+r.added.projects+'개, 지식 '+r.added.assets+'개, 회고 '+r.added.reviews+'개, 방법론 '+r.added.methods+'개, 성과 '+r.added.publications+'개';}catch(e){if(input.files?.[0]===f)preview.textContent=e.message;}finally{if(input.files?.[0]===f)reading=false;}});
+ editor(cloud?'검토한 클라우드 이전 파일 가져오기':'백업 병합 가져오기',`<p class="muted">${cloud?'개인 기록만 포함한 이전 전용 JSON을 선택하세요. 검토 후 저장하면 인증된 DB에 전송됩니다. ':''}기존 기록은 덮어쓰지 않습니다. 동일 ID의 다른 내용, 방법론 버전 또는 수집 원본 충돌이 있으면 전체 병합을 중단합니다.</p><div class="field"><label for="backup-file">Workspace 백업 JSON</label><input type="file" id="backup-file" accept=".json,application/json" required></div><div id="backup-preview" aria-live="polite"></div><label class="task"><input type="checkbox" name="approved" required>${cloud?'선택 파일 전체의 내용을 검토했으며 클라우드 저장 권한이 있습니다.':'이 브라우저에만 저장되는 백업인지 확인했습니다.'}</label>`,()=>{if(reading||!result)throw Error('검증된 백업을 먼저 선택하세요.');if(result.conflicts.length)throw Error('충돌이 있어 저장할 수 없습니다. 기존 기록은 변경되지 않았습니다.');if(!Object.values(result.added).some(Boolean))throw Error('모두 등록된 기록입니다. 추가할 내용이 없습니다.');return result.state;},{submit:'검토 후 병합',after:()=>navigate('dashboard')});
+ const input=$('backup-file'),preview=$('backup-preview');input.addEventListener('change',async()=>{result=null;const f=input.files?.[0];if(!f){preview.textContent='';return;}reading=true;try{if(f.size>1048576)throw Error('1MB 이하 백업만 가져올 수 있습니다.');const raw=JSON.parse((await f.text()).replace(/^\uFEFF/,''));const incoming=cloud?readCloudTransfer(raw):raw;const r=mergeBackup(state,incoming);if(input.files?.[0]!==f)return;result=r;preview.textContent=r.conflicts.length?'충돌 '+r.conflicts.length+'건 · '+r.conflicts.slice(0,3).join(', ')+' · 병합하지 않습니다.':'추가할 프로젝트 '+r.added.projects+'개, 지식 '+r.added.assets+'개, 회고 '+r.added.reviews+'개, 방법론 '+r.added.methods+'개, 성과 '+r.added.publications+'개';
+ if(!r.conflicts.length){
+  const list=document.createElement('ul');
+  for(const p of incoming.projects){
+   const li=document.createElement('li');
+   li.textContent=p.name+' · '+(state.projects.some(x=>x.id===p.id)?'기존 유지':'추가 · 개선 항목 '+(p.improvements||[]).length+'개');
+   list.append(li);
+  }
+  preview.append(list);
+ }}catch(e){if(input.files?.[0]===f)preview.textContent=e.message;}finally{if(input.files?.[0]===f)reading=false;}});
 }
 function showProjectEditor(p){let created=null;editor(p?'프로젝트 수정':'새 프로젝트',`<p class="muted form-help">${p?'목표와 성공 기준을 변경할 수 있습니다.':'이름과 목표만 정하면 현재 방법론의 '+state.methods.at(-1).phases.length+'단계가 자동 생성됩니다.'}</p>`+field('name','프로젝트 이름',p?.name||'','text',true,'예: 개인 포트폴리오 개선')+field('description','어떤 문제를 해결할 건가요?',p?.description||'','textarea',true,'예: 방문자가 내 프로젝트 성과를 쉽게 이해하도록 개선')+field('success','완료하면 어떤 상태가 되어야 하나요? (선택)',p?.successCriteria||'','textarea',false,'예: 모바일에서 핵심 사례를 확인하고 문의할 수 있다'),d=>{const name=requireText(textVal(d,'name')),description=requireText(textVal(d,'description')),successCriteria=textVal(d,'success');if(p)return updateProject(p.id,x=>({...x,name,description,successCriteria}));created=newProject(state,name,description,successCriteria);return {...state,projects:[...state.projects,created]};},{submit:p?'수정 저장':'프로젝트 시작',after:()=>{if(created)navigate('projects',created.id);}});}
 function showStep(p,index){const s=p.steps[index];if(!s)throw Error('단계를 찾을 수 없습니다.');const isCurrent=nextStepIndex(p)===index,canFinish=isCurrent||s.done,guide=phaseGuide(s.name);editor(s.name,`<div class="form-step"><span>단계 ${index+1} / ${p.steps.length}</span><strong>${esc(guide[0])}</strong><p>${esc(guide[1])}</p></div><div class="criterion"><strong>완료 기준</strong><p>${esc(s.criterion)}</p></div>${!canFinish?'<p class="muted small">이전 단계가 끝나면 완료할 수 있습니다. 지금은 초안만 작성하세요.</p>':''}`+field('evidence','작업한 내용 또는 확인 근거',s.evidence,'textarea',false,'간단한 내용, 결과, 산출물 링크 등을 작성'),(d,mode)=>updateProject(p.id,x=>recordStep(x,index,textVal(d,'evidence'),canFinish&&mode==='complete')),{submit:s.done?'수정 저장':canFinish?'완료하고 다음 단계':'초안 저장',draft:canFinish?(s.done?'다시 진행':'임시 저장'):'',after:()=>render(true)});}
@@ -142,6 +151,17 @@ async function action(a,id){const p=state.projects.find(x=>x.id===id),current=st
  if(a==='delete-asset'||a==='delete-publication'){const collection=a==='delete-asset'?'assets':'publications';if(confirm('이 기록을 삭제할까요?'))await save({...state,[collection]:state[collection].filter(x=>x.id!==id)});return;}
  if(a==='backup'){backup();return;}if(a==='install-help'){if(!$('install').hidden)$('install').click();else alert('설치된 앱에서는 홈 화면 아이콘을 이용해 Workspace를 열 수 있습니다.');return;}if(a==='exit'){await exit();return;}
 }
+document.addEventListener('input',e=>{
+ if(e.target.id!=='project-query')return;
+ const query=e.target.value.trim().toLowerCase();
+ let count=0;
+ for(const card of document.querySelectorAll('.project-grid .project-card')){
+  const match=['h3','.project-desc'].some(s=>card.querySelector(s).textContent.toLowerCase().includes(query));
+  card.style.display=match?'':'none';
+  if(match)count++;
+ }
+ $('project-count').textContent=count?count+'개 표시':'검색 결과가 없습니다. 다른 이름이나 목표를 입력하세요.';
+});
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.id==='cancel'){dialog.close();return;}if(b.id==='local-backup-legacy'||b.id==='local-transfer-legacy'){try{const legacy=await localStore.get();if(!legacy){notice('이 기기에 기존 로컬 기록이 없습니다.');return;}if(legacy.schema!==1)throw Error('지원하지 않는 기존 데이터입니다.');if(b.id==='local-transfer-legacy')showCloudExport(legacy);else if(confirm('기존 로컬 기록 전체를 이 기기에만 내려받습니다. 안전한 위치에 보관하세요.'))download('workspace-local-backup-'+date()+'.json',JSON.stringify(legacy,null,2),'application/json');}catch(err){notice(err.message,'error')}return;}if(b.id==='local-start'){try{await openStore(localStore,true)}catch(err){notice(err.message,'error')}return;}if(b.dataset.action==='add-phase'){$('phase-rows').insertAdjacentHTML('beforeend',phaseEditorRow());return;}if(b.dataset.action==='remove-phase'){if($('phase-rows').children.length>1)b.closest('.phase-editor-row').remove();return;}if(!state)return;if(b.dataset.view){navigate(b.dataset.view);return;}if(b.dataset.action){try{await action(b.dataset.action,b.dataset.id)}catch(err){notice(err.message,'error')}}});
 document.addEventListener('submit',async e=>{if(e.target.id!=='login-form')return;e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;try{const data=new FormData(e.target);await openStore(await signIn(data.get('code')));}catch(err){notice('인증 실패: '+err.message,'error');b.disabled=false;}});
 form.addEventListener('submit',async e=>{e.preventDefault();if(!submitEditor||saving)return;const error=$('editor-error');error.hidden=true;try{const next=submitEditor(new FormData(form),e.submitter?.value||'complete');if(next===null){dialog.close();return;}if(await save(next)){dialog.close();afterSave?.();}else{error.textContent=$('notice').textContent;error.hidden=false;}}catch(err){error.textContent=err.message;error.hidden=false;}});

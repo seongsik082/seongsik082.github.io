@@ -17,6 +17,9 @@ export function validateBackup(input){
  for(const p of input.publications)need(str(p.project)&&str(p.title)&&str(p.problem)&&str(p.approach)&&str(p.result)&&typeof p.reviewed==='boolean');
  return input;
 }
+// Postgres JSONB may reorder object keys. Array order remains significant.
+const canonical=value=>JSON.stringify(value,(_,v)=>isRecord(v)
+ ? Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])) : v);
 export function mergeBackup(current,backup){
  validateBackup(backup);
  const result={...current},conflicts=[],added={};
@@ -24,14 +27,17 @@ export function mergeBackup(current,backup){
   const existing=current[k];const map=new Map(existing.map(x=>[x.id,x]));
   for(const x of backup[k]){
    const old=map.get(x.id);
-   if(old){if(JSON.stringify(old)!==JSON.stringify(x))conflicts.push(k+': '+x.id);continue;}
+   if(old){if(canonical(old)!==canonical(x))conflicts.push(k+': '+x.id);continue;}
    if(k==='methods'&&[...map.values()].some(m=>m.version===x.version)){conflicts.push('methods: version '+x.version);continue;}
+   if(k==='projects'&&[...map.values()].some(p=>p.name.trim().toLowerCase()===x.name.trim().toLowerCase())){
+    conflicts.push('같은 이름의 프로젝트: '+x.name);continue;
+   }
    map.set(x.id,x);
   }
   result[k]=[...map.values()];added[k]=result[k].length-existing.length;
  }
  const incompatible=result.projects.some(p=>!result.methods.some(m=>m.version===p.methodVersion));
- const crossConflict=backup.projects.some(p=>!current.projects.some(x=>x.id===p.id)&&backup.methods.some(m=>m.version===p.methodVersion&&!result.methods.some(v=>v.id===m.id&&JSON.stringify(v)===JSON.stringify(m))));
+ const crossConflict=backup.projects.some(p=>!current.projects.some(x=>x.id===p.id)&&backup.methods.some(m=>m.version===p.methodVersion&&!result.methods.some(v=>v.id===m.id&&canonical(v)===canonical(m))));
  const sources=new Set();let duplicateSource=false;for(const p of result.projects){for(const x of new Set((p.scans||[]).map(s=>s.sourceId).filter(Boolean))){if(sources.has(x))duplicateSource=true;sources.add(x);}}
  if(incompatible||crossConflict||duplicateSource)conflicts.push('프로젝트 원본 또는 방법론 버전 충돌');
  const projectIds=new Set(result.projects.map(p=>p.id));if([...result.reviews,...result.publications].some(r=>r.project&&!projectIds.has(r.project)))conflicts.push('연결된 프로젝트가 없습니다.');
