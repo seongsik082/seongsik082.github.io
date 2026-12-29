@@ -37,17 +37,20 @@ export function mergeBackup(current,backup){
  const projectIds=new Set(result.projects.map(p=>p.id));if([...result.reviews,...result.publications].some(r=>r.project&&!projectIds.has(r.project)))conflicts.push('연결된 프로젝트가 없습니다.');
  return {state:result,added,conflicts};
 }
-export function prepareCloudTransfer(current,selectedIds){
- validateBackup(current);const selected=new Set(selectedIds);
- if(!selected.size)throw Error('이전할 개인 프로젝트를 선택하세요.');
+export function prepareCloudTransfer(current,selectedIds,selectedAssetIds=[]){
+ validateBackup(current);const selected=new Set(selectedIds),assetIds=new Set(selectedAssetIds);
+ if(!selected.size&&!assetIds.size)throw Error('이전할 개인 프로젝트 또는 지식을 선택하세요.');
  const projects=current.projects.filter(p=>selected.has(p.id)).map(({scans,...p})=>p);
- if(projects.length!==selected.size)throw Error('선택한 프로젝트가 없습니다.');
+ const assets=current.assets.filter(a=>assetIds.has(a.id)).map(({id,kind,title,body})=>({id,kind,title,body}));
+ if(projects.length!==selected.size||assets.length!==assetIds.size)throw Error('선택한 기록이 없습니다.');
  const versions=new Set(projects.map(p=>p.methodVersion));
- return {type:'workspace-cloud-transfer-v1',data:{schema:1,projects,methods:current.methods.filter(m=>versions.has(m.version)),assets:[],reviews:current.reviews.filter(r=>selected.has(r.project)),publications:current.publications.filter(r=>selected.has(r.project))}};
+ const methods=projects.length?current.methods.filter(m=>versions.has(m.version)):[current.methods[0]];
+ return {type:assets.length?'workspace-cloud-transfer-v2':'workspace-cloud-transfer-v1',data:{schema:1,projects,methods,assets,reviews:current.reviews.filter(r=>selected.has(r.project)),publications:current.publications.filter(r=>selected.has(r.project))}};
 }
 export function readCloudTransfer(input){
- need(isRecord(input)&&input.type==='workspace-cloud-transfer-v1');const data=validateBackup(input.data);
- need(data.projects.length>0&&data.projects.every(p=>!('scans' in p))&&data.assets.length===0);
+ need(isRecord(input)&&['workspace-cloud-transfer-v1','workspace-cloud-transfer-v2'].includes(input.type));const data=validateBackup(input.data);
+ need(data.projects.every(p=>!('scans' in p))&&(input.type==='workspace-cloud-transfer-v1'?data.projects.length>0&&data.assets.length===0:data.assets.length>0));
+ if(input.type==='workspace-cloud-transfer-v2')need(data.assets.every(a=>Object.keys(a).every(k=>['id','title','kind','body'].includes(k))));
  const ids=new Set(data.projects.map(p=>p.id));need([...data.reviews,...data.publications].every(r=>ids.has(r.project)));
  return data;
 }
