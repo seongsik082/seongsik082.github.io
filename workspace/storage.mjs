@@ -1,4 +1,4 @@
-import {config} from './config.mjs?v=3';
+import {config} from './config.mjs?v=9';
 export const configured=Boolean(config.otpEndpoint);
 const key='seongsik-workspace-local-v1';
 export const localStore={async get(){return JSON.parse(localStorage.getItem(key)||'null');},async save(data){localStorage.setItem(key,JSON.stringify(data));},async logout(){}};
