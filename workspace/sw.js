@@ -1,6 +1,6 @@
 // Cache only public application assets. Never cache cloud API or user records.
-const CACHE = 'personal-workspace-static-v6';
-const FILES = ['/workspace/', '/workspace/index.html','/workspace/style.css','/workspace/design.css','/workspace/ux.css','/workspace/app.mjs','/workspace/views.mjs','/workspace/scan.mjs','/workspace/quality.mjs','/workspace/transfer.mjs','/workspace/model.mjs','/workspace/storage.mjs','/workspace/config.mjs','/workspace/manifest.webmanifest','/workspace/pwa.js','/workspace/icon-192.png','/workspace/icon-512.png'];
+const CACHE = 'personal-workspace-static-v7';
+const FILES = ['/workspace/', '/workspace/index.html','/workspace/style.css','/workspace/design.css','/workspace/ux.css','/workspace/app.mjs','/workspace/views.mjs','/workspace/scan.mjs','/workspace/quality.mjs','/workspace/ax.mjs','/workspace/transfer.mjs','/workspace/model.mjs','/workspace/storage.mjs','/workspace/config.mjs','/workspace/manifest.webmanifest','/workspace/pwa.js','/workspace/icon-192.png','/workspace/icon-512.png'];
 const ALLOWED = new Set(FILES);
 self.addEventListener('install', event => { event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES.map(url=>new Request(url,{cache:'reload'})))).then(()=>self.skipWaiting())); });
 self.addEventListener('activate', event => { event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('personal-workspace-static-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())); });

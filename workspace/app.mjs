@@ -1,12 +1,13 @@
-import {initialState,newProject,progress,reviseMethod,portfolioMarkdown,uid,nextStepIndex,recordStep,phaseGuide} from './model.mjs?v=6';
+import {initialState,newProject,progress,reviseMethod,portfolioMarkdown,uid,nextStepIndex,recordStep,phaseGuide} from './model.mjs?v=7';
 import {configured,localStore,signIn} from './storage.mjs?v=3';
-import {renderView,esc,field} from './views.mjs?v=6';
-import {normalizeScan,findScanProject,appendScan} from './scan.mjs?v=6';
-import {addImprovement,updateImprovement,latestProjectScan,qualitySuggestions,reviewPrompt} from './quality.mjs?v=6';
-import {mergeBackup,prepareCloudTransfer,readCloudTransfer} from './transfer.mjs?v=6';
+import {renderView,esc,field} from './views.mjs?v=7';
+import {normalizeScan,findScanProject,appendScan} from './scan.mjs?v=7';
+import {addImprovement,updateImprovement,latestProjectScan,qualitySuggestions,reviewPrompt} from './quality.mjs?v=7';
+import {mergeBackup,prepareCloudTransfer,readCloudTransfer} from './transfer.mjs?v=7';
+import {AX_RESOURCES,AX_EXAMPLES,axNoteId,axExperimentDescription} from './ax.mjs?v=7';
 const $=id=>document.getElementById(id),root=$('content'),dialog=$('dialog'),form=$('editor');
 const preference='seongsik-workspace-local-open';
-const names={dashboard:'홈',projects:'프로젝트',methodology:'방법론',library:'지식 보관함',review:'회고',portfolio:'포트폴리오 성과',more:'더보기'};
+const names={dashboard:'홈',projects:'프로젝트',ax:'AX 연구실',methodology:'방법론',library:'지식 보관함',review:'회고',portfolio:'포트폴리오 성과',more:'더보기'};
 let state=null,store=null,view='dashboard',selected=null,saving=false,submitEditor=null,afterSave=null,noticeTimer=null;
 const date=()=>new Date().toLocaleDateString('sv-SE');
 const textVal=(d,k)=>String(d.get(k)||'').trim();
@@ -52,6 +53,21 @@ function showScanImport(target){
  }catch(e){if(input.files?.[0]===f){scan=null;preview.textContent=e.message;}}finally{if(input.files?.[0]===f)reading=false;}
  });
 }
+function showAxNote(id){
+ const source=AX_RESOURCES.find(x=>x.id===id);if(!source)throw Error('자료를 찾을 수 없습니다.');const old=state.assets.find(a=>a.id===axNoteId(id));
+ editor('AX 자료 메모',`<p class="muted">${esc(source.publisher)} · ${esc(source.title)}</p><p>${esc(source.apply)}</p>`+field('note','배운 점과 내 프로젝트에 적용할 아이디어',old?.body||'','textarea',true,'예: 업무 흐름에서 사람이 승인할 지점과 평가 기준을 설계한다.'),d=>({...state,assets:replace(state.assets,{id:axNoteId(id),kind:'AX 자료',title:source.title,body:requireText(textVal(d,'note'))})}));
+}
+function showAxExperiment(id){
+ if(!state.projects.length){navigate('projects');notice('프로젝트를 먼저 만들고 AX 후보를 등록하세요.','error');return;}
+ let targetId=null;
+ const example=AX_EXAMPLES.find(x=>x.id===id),resource=AX_RESOURCES.find(x=>x.id===id);
+ const select=`<div class="field"><label for="ax-project">적용할 프로젝트</label><select id="ax-project" name="project" required><option value="">프로젝트 선택</option>${state.projects.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></div>`;
+ editor('AX 실험 설계',`<p class="muted">AI 적용 전후의 효과를 비교할 수 있도록 기준선과 검증 목표를 정하세요. 회사 기밀이나 개인 식별 정보는 입력하지 마세요.</p>${resource?`<p class="criterion">참고: ${esc(resource.title)}</p>`:''}`+select+field('title','실험 제목',example?.title||'')+field('problem','현재 업무와 해결할 문제',example?.problem||'','textarea')+field('baseline','현재 기준선 (수치 또는 측정 계획)','','textarea',true,'예: 10개 작업의 평균 소요 시간 측정 예정')+field('method','AI 적용 방식과 기존 방식 비교',example?.method||'','textarea')+field('data','사용할 데이터와 접근 권한','','textarea',true,'예: 합성 데이터 및 승인된 샘플만 사용')+field('metric','성공 지표와 검증 기준',example?.metric||'','textarea')+field('safety','사람 승인과 실패 시 대응',example?.safety||'','textarea')+`<div class="field"><label for="ax-priority">우선순위</label><select id="ax-priority" name="priority"><option>보통</option><option>높음</option><option>낮음</option></select></div>`,d=>{
+ const p=state.projects.find(x=>x.id===textVal(d,'project'));if(!p)throw Error('프로젝트를 선택하세요.');
+ const description=axExperimentDescription({...Object.fromEntries(d),reference:resource?.title||example?.title||''});targetId=p.id;
+ return updateProject(p.id,x=>addImprovement(x,{title:'AX · '+requireText(textVal(d,'title')),description,priority:textVal(d,'priority')}));
+ },{submit:'프로젝트 개선 사항에 등록',after:()=>{if(targetId)navigate('projects',targetId);}});
+}
 function showImprovement(p,idea=null,existing=null){
  const priority=existing?.priority||idea?.priority||'보통';
  editor(existing?'개선 사항 업데이트':'개선 사항 등록',existing?`<p><strong>${esc(existing.title)}</strong></p><p class="muted">${esc(existing.description)}</p><div class="field"><label for="improvement-status">상태</label><select id="improvement-status" name="status">${['할 일','진행 중','완료'].map(x=>`<option ${x===existing.status?'selected':''}>${x}</option>`).join('')}</select></div>`+field('evidence','검증 근거 (완료 시 필수)',existing.evidence,'textarea',false,'실행 결과 또는 확인 근거') :field('title','개선 제목',idea?.title||'')+field('description','개선 방법 또는 완료 기준',idea?.action||'','textarea',false)+`<div class="field"><label for="improvement-priority">우선순위</label><select name="priority" id="improvement-priority">${['높음','보통','낮음'].map(x=>`<option ${x===priority?'selected':''}>${x}</option>`).join('')}</select></div>`,d=>updateProject(p.id,x=>existing?updateImprovement(x,existing.id,textVal(d,'status'),textVal(d,'evidence')):addImprovement(x,{title:textVal(d,'title'),description:textVal(d,'description'),priority:textVal(d,'priority'),source:idea?.key||''})));
@@ -78,6 +94,8 @@ function showReview(r,project=''){editor(r?'회고 수정':'프로젝트 회고'
 function showPublication(r,project=''){editor(r?'성과 초안 수정':'포트폴리오 성과',projectOptions(r?.project||project)+field('title','성과 제목',r?.title||'')+field('problem','해결할 문제',r?.problem||'','textarea')+field('approach','어떻게 해결했나요?',r?.approach||'','textarea')+field('result','검증된 결과',r?.result||'','textarea'),d=>({...state,publications:replace(state.publications,{id:r?.id||uid(),project:textVal(d,'project'),title:requireText(textVal(d,'title')),problem:requireText(textVal(d,'problem')),approach:requireText(textVal(d,'approach')),result:requireText(textVal(d,'result')),reviewed:false})}),{after:()=>navigate('portfolio')});}
 async function action(a,id){const p=state.projects.find(x=>x.id===id),current=state.projects.find(x=>x.id===selected);
  if(a==='open'){navigate('projects',id);return;}if(a==='back'){navigate('projects');return;}
+ if(a==='ax-note'){showAxNote(id);return;}
+ if(a==='ax-experiment'){showAxExperiment(id);return;}
  if(a==='cloud-export'){showCloudExport();return;}
  if(a==='restore'){showRestore();return;}
  if(a==='new-improvement'){if(p)showImprovement(p);return;}
@@ -92,7 +110,7 @@ async function action(a,id){const p=state.projects.find(x=>x.id===id),current=st
  if(a==='delete-project'){if(state.reviews.some(r=>r.project===id)||state.publications.some(r=>r.project===id)){notice('연결된 회고나 성과를 먼저 다른 프로젝트로 변경하세요.','error');return;}if(confirm('프로젝트와 내부 기록을 삭제할까요?'))if(await save({...state,projects:state.projects.filter(x=>x.id!==id)}))navigate('projects');return;}
  if(a==='method'){const m=state.methods.at(-1),r=state.reviews.find(x=>x.id===id);editor('방법론 새 버전',`<p class="muted form-help">완료 기준을 편집하고 새 버전을 만들면 다음 프로젝트에 적용됩니다.</p>${r?`<p class="criterion">회고 개선 계획: ${esc(r.improvement)}</p>`:''}<div id="phase-rows">${m.phases.map(phaseEditorRow).join('')}</div><button type="button" class="secondary full-button" data-action="add-phase">+ 단계 추가</button>`,d=>{const ns=d.getAll('phase-name'),cs=d.getAll('phase-criterion');return reviseMethod(state,ns.map((n,i)=>({name:String(n),criterion:String(cs[i]||'')})));},{submit:'새 버전 만들기',after:()=>navigate('methodology')});return;}
  if(a==='method-view'){const m=state.methods.find(x=>x.id===id);editor('방법론 v'+m.version+'.0',m.phases.map((p,i)=>`<div class="method-row"><span class="step-index">${i+1}</span><div><strong>${esc(p.name)}</strong><p>${esc(p.criterion)}</p></div></div>`).join(''),()=>null,{submit:'닫기'});return;}
- if(a==='asset'){const r=state.assets.find(x=>x.id===id);editor(r?'지식 수정':'재사용할 지식 기록',`<div class="field"><label for="f-kind">무엇을 기록하나요?</label><select id="f-kind" name="kind">${['지식','템플릿','AI 프롬프트'].map(k=>`<option ${r?.kind===k?'selected':''}>${k}</option>`).join('')}</select></div>`+field('title','제목',r?.title||'')+field('body','내용',r?.body||'','textarea'),d=>({...state,assets:replace(state.assets,{id:r?.id||uid(),kind:textVal(d,'kind'),title:requireText(textVal(d,'title')),body:requireText(textVal(d,'body'))})}));return;}
+ if(a==='asset'){const r=state.assets.find(x=>x.id===id);editor(r?'지식 수정':'재사용할 지식 기록',`<div class="field"><label for="f-kind">무엇을 기록하나요?</label><select id="f-kind" name="kind">${['지식','템플릿','AI 프롬프트','AX 자료'].map(k=>`<option ${r?.kind===k?'selected':''}>${k}</option>`).join('')}</select></div>`+field('title','제목',r?.title||'')+field('body','내용',r?.body||'','textarea'),d=>({...state,assets:replace(state.assets,{id:r?.id||uid(),kind:textVal(d,'kind'),title:requireText(textVal(d,'title')),body:requireText(textVal(d,'body'))})}));return;}
  if(a==='review'||a==='review-project'){showReview(a==='review'?state.reviews.find(x=>x.id===id):null,a==='review-project'?id:'');return;}
  if(a==='publication'||a==='publication-project'){showPublication(a==='publication'?state.publications.find(x=>x.id===id):null,a==='publication-project'?id:'');return;}
  if(a==='publication-export'){const r=state.publications.find(x=>x.id===id);if(!r.reviewed){editor('공개 전 확인','<p>프로젝트 이름과 본문에서 회사 기밀, 개인정보를 제거하고 결과의 근거를 확인하세요.</p><label class="task"><input name="ok" type="checkbox" required>공개 가능한 내용임을 확인했습니다.</label>',()=>({...state,publications:replace(state.publications,{...r,reviewed:true})}),{submit:'검토 완료'});}else download('portfolio-'+r.id+'.md',portfolioMarkdown(r,state.projects.find(p=>p.id===r.project)),'text/markdown;charset=utf-8');return;}
