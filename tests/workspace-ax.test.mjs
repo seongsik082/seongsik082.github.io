@@ -1,0 +1,9 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {AX_RESOURCES,AX_CATEGORIES,AX_EXAMPLES,axNoteId,axExperimentDescription} from '../workspace/ax.mjs';
+import {initialState,newProject} from '../workspace/model.mjs';
+import {renderView} from '../workspace/views.mjs';
+import {addImprovement} from '../workspace/quality.mjs';
+test('AX catalog includes HTTPS official source links and unique ids',()=>{assert.equal(AX_RESOURCES.length,8);assert.equal(new Set(AX_RESOURCES.map(r=>r.id)).size,8);assert.equal(AX_CATEGORIES.length,4);assert.equal(AX_EXAMPLES.length,3);for(const r of AX_RESOURCES){assert.equal(new URL(r.url).protocol,'https:');assert.ok(r.apply);}});
+test('AX landing shows original links, experiment templates and escaped saved notes',()=>{const s=initialState();s.assets=[{id:axNoteId(AX_RESOURCES[0].id),kind:'AX 자료',title:'Source',body:'<script>unsafe</script>'}];const h=renderView(s,'ax',null,false);assert.match(h,/AX 연구실/);assert.match(h,/원문 보기/);assert.match(h,/메모 1\/8/);assert.doesNotMatch(h,/<script>unsafe/);assert.match(h,/&lt;script&gt;/);assert.match(h,/검증 지표/);assert.match(renderView(s,'dashboard',null,false),/AX 연구실/);});
+test('AX experiments require baseline, permissions, metrics and fallback and become improvements',()=>{const f={problem:'Manual work',baseline:'Measure 10 cases',method:'Compare assist',data:'Synthetic only',metric:'Time and errors',safety:'Human review'};const body=axExperimentDescription(f);assert.match(body,/기준선/);assert.match(body,/접근|권한/);assert.throws(()=>axExperimentDescription({...f,baseline:''}));const s=initialState(),p=newProject(s,'A','B');const next=addImprovement(p,{title:'AX · Test',description:body,priority:'보통'});assert.equal(next.improvements[0].status,'할 일');assert.equal(next.steps.length,p.steps.length);});
